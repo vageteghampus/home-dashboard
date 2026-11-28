@@ -76,6 +76,37 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .vstat b{font-size:17px;font-weight:600}
 .vbtns{display:flex;gap:8px;flex-wrap:wrap}
 .vbtns .tbtn{flex:1;min-width:110px}
+.wsun{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.wsun span{display:inline-flex;align-items:center;gap:6px}
+.wtabs{display:flex;gap:4px;background:var(--inset);border-radius:10px;padding:3px;align-self:flex-start}
+.wtabs button{height:32px;padding:0 12px;border-radius:8px;font-size:13px}
+.wtabs button[aria-pressed="true"]{background:var(--edge)}
+.hrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.hrs div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.hrs b{font-size:15px;font-weight:500;color:var(--text)}
+.warn{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35}
+.warn b{font-weight:600}
+.warn small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.warn.YELLOW{background:#3a3214;border:1px solid #6b5a1c;color:#F5D58A}
+.warn.ORANGE{background:#3a2414;border:1px solid #7a4220;color:#F7B98A}
+.warn.RED{background:#3a1616;border:1px solid #7a2424;color:#F7A0A0}
+.warn.MESSAGE{background:var(--inset);border:1px solid var(--edge);color:var(--text)}
+#idle{position:fixed;inset:0;z-index:50;background:#07090B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px;text-align:center;cursor:pointer;transition:opacity .4s}
+#idle[hidden]{display:none}
+#idle .iclock{font-size:min(26vw,180px);font-weight:500;line-height:1;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+#idle .idate{font-size:22px;color:var(--muted)}
+#idle .idate::first-letter{text-transform:uppercase}
+#idle .irow{display:flex;gap:36px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:22px}
+#idle .irow > div{display:flex;align-items:center;gap:12px}
+#idle .ihint{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));font-size:14px;color:#4b535c}
+#idle .warn{font-size:16px;max-width:620px;text-align:left}
+#idle.night{color:#59616B}
+#idle.night .idate,#idle.night .irow{color:#454C55}
+#idle.night .irow{opacity:.55}
+#idle.night .iclock{opacity:.75}
+#idle.night svg{opacity:.45}
+#idle.night .ihint{display:none}
+#idle.night .warn{opacity:.6}
 .vwarn{background:#3a1f16;border:1px solid #6b3522;color:#F7B49A;border-radius:12px;padding:10px 12px;font-size:14px}
 .live{display:flex;align-items:center;gap:14px;background:var(--inset);border-radius:14px;padding:12px 14px;min-height:64px}
 .live .kw{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -188,7 +219,7 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
       <section class="card" id="weather" aria-live="polite"></section>
       <section class="card" id="best"></section>
       <section class="card" id="vacuum" hidden></section>
-      <section class="card grow" id="calendar">
+      <section class="card grow" id="calendar" hidden>
         <h2>Kalender</h2>
         <p class="empty">Kalendern kopplas in i nästa version.</p>
       </section>
@@ -236,6 +267,10 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
       <textarea name="appliances" rows="4" placeholder="Diskmaskin: 2 h, 1 kWh, klar 07:00&#10;Tvättmaskin: 2 h, 1 kWh, 07–22&#10;Elbil: 4 h, 25 kWh, klar 06:30"></textarea>
       <span class="hint">Tid i timmar, förbrukning per körning, och antingen "klar HH:MM" (ska vara färdig senast) eller "HH–HH" (får bara gå mellan de tiderna).</span>
     </label>
+    <div class="row2">
+      <label>Vila efter (minuter, 0 = aldrig) <input name="idleMin" inputmode="numeric" placeholder="3"></label>
+      <label>Nattläge (tider) <input name="night" placeholder="23–06"></label>
+    </div>
     <div class="actions">
       <button type="button" class="tbtn" data-act="clearcfg">Rensa allt</button>
       <button type="button" class="tbtn" data-act="closecfg">Avbryt</button>
@@ -244,6 +279,7 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
   </form>
 </dialog>
 <dialog id="energy" class="big-d"><div class="ewrap" id="ebody"></div></dialog>
+<div id="idle" hidden role="button" aria-label="Tryck för att visa dashboarden"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -265,7 +301,7 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
 
-const DEFAULTS = { homey: '', homeyKey: '', tibber: '', lat: '62.3908', lon: '17.3069', place: 'Sundsvall', moods: 'Morgon, Kväll, Hemma, Borta', favorites: '', roomOrder: '', appliances: 'Diskmaskin: 2 h, 1 kWh, klar 07:00\nTvättmaskin: 2 h, 1 kWh, 07–22' };
+const DEFAULTS = { homey: '', homeyKey: '', tibber: '', lat: '62.3908', lon: '17.3069', place: 'Sundsvall', moods: 'Morgon, Kväll, Hemma, Borta', favorites: '', roomOrder: '', appliances: 'Diskmaskin: 2 h, 1 kWh, klar 07:00\nTvättmaskin: 2 h, 1 kWh, 07–22', idleMin: '3', night: '23–06' };
 // Tomma fält i inställningarna betyder "använd standardvärdet"
 let cfg = Object.assign({}, DEFAULTS);
 Object.entries(store.get('cfg', {})).forEach(([k, v]) => { if (v !== '' && v != null) cfg[k] = v; });
@@ -301,6 +337,7 @@ const S = {
   prices: null, consumption: null,
   weather: null,
   err: { homey: null, tibber: null, weather: null },
+  warnings: [], wview: 'hours',
   updated: { homey: null, tibber: null, weather: null },
   hourly: [], daily: [], homeId: null, wsUrl: null,
   live: { state: 'off', power: null, at: null, acc: null, accCost: null, hist: [] },
@@ -565,25 +602,156 @@ async function loadWeather() {
       const noon = ps.reduce((a, p) => Math.abs(p.t.getHours() - 13) < Math.abs(a.t.getHours() - 13) ? p : a, ps[0]);
       days.push({ label: d0.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', ''), max: Math.max(...ps.map((p) => p.temp)), min: Math.min(...ps.map((p) => p.temp)), sym: ok(noon.sym) ? noon.sym : 5 });
     }
-    S.weather = { temp: cur.temp, wind: ok(cur.wind) ? cur.wind : null, sym: ok(cur.sym) ? cur.sym : 5, days };
+    const ahead = pts.filter((p) => p.t.getTime() >= now - 30 * 60 * 1000);
+    const hours = [];
+    for (let k = 1; hours.length < 6 && k < ahead.length; k++) {
+      const p = ahead[k];
+      if (hours.length && p.t - hours[hours.length - 1].t < 2 * 3600000 - 60000) continue; // var annan timme
+      hours.push({ t: p.t, temp: p.temp, sym: ok(p.sym) ? p.sym : 5 });
+    }
+    S.weather = { temp: cur.temp, wind: ok(cur.wind) ? cur.wind : null, sym: ok(cur.sym) ? cur.sym : 5, days, hours };
     S.err.weather = null; S.updated.weather = new Date();
   } catch (e) { S.err.weather = 'net'; }
   renderWeather();
+}
+
+// ---------- SMHI vädervarningar (bara de som gäller platsen) ----------
+function inRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function inGeometry(lon, lat, g) {
+  if (!g || !g.coordinates) return false;
+  const polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+  return polys.some((poly) => poly.length && inRing(lon, lat, poly[0]) && !poly.slice(1).some((hole) => inRing(lon, lat, hole)));
+}
+async function loadWarnings() {
+  const lat = Number(cfg.lat || DEFAULTS.lat), lon = Number(cfg.lon || DEFAULTS.lon);
+  try {
+    const r = await fetch('https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const items = Array.isArray(j) ? j : (j.warnings || j.data || []);
+    const now = Date.now(), out = [];
+    items.forEach((it) => (it.warningAreas || []).forEach((wa) => {
+      const geom = wa.area && (wa.area.geometry || (wa.area.features && wa.area.features[0] && wa.area.features[0].geometry));
+      if (!inGeometry(lon, lat, geom)) return;
+      const end = wa.approximateEnd ? new Date(wa.approximateEnd) : null;
+      if (end && end.getTime() < now) return;
+      const start = wa.approximateStart ? new Date(wa.approximateStart) : null;
+      if (start && start.getTime() > now + 48 * 3600000) return; // bara närmaste två dygnen
+      const lvl = (wa.warningLevel && wa.warningLevel.code) || 'MESSAGE';
+      out.push({ level: lvl, levelText: (wa.warningLevel && wa.warningLevel.sv) || '', what: (wa.eventDescription && wa.eventDescription.sv) || (it.event && it.event.sv) || 'Varning', start, end });
+    }));
+    const rank = { RED: 0, ORANGE: 1, YELLOW: 2, MESSAGE: 3 };
+    S.warnings = out.sort((a, b) => (rank[a.level] ?? 9) - (rank[b.level] ?? 9));
+  } catch (e) { /* varningar är en bonus: tyst om SMHI inte svarar */ }
+  renderWeather(); renderIdle();
+}
+function warnHtml(list, max) {
+  const when = (d) => { const t = new Date(); return (d.toDateString() === t.toDateString() ? '' : d.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', '') + ' ') + hhmm(d); };
+  return (list || []).slice(0, max).map((w) => {
+    const label = w.level === 'MESSAGE' ? 'Meddelande' : (w.levelText || '') + ' varning';
+    const span = w.start && w.start > new Date() ? 'från ' + when(w.start) : w.end ? 'till ' + when(w.end) : '';
+    return `<div class="warn ${esc(w.level)}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:1px"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg><div><b>${esc(label)} · ${esc(w.what)}</b>${span ? `<small>${esc(span)}</small>` : ''}</div></div>`;
+  }).join('');
+}
+
+// ---------- soluppgång och solnedgång (räknas lokalt, samma metod som suncalc) ----------
+function sunTimes(date, lat, lng) {
+  const rad = Math.PI / 180, dayMs = 86400000, J1970 = 2440588, J2000 = 2451545, e = rad * 23.4397, J0 = 0.0009;
+  const toDays = (d) => d.valueOf() / dayMs - 0.5 + J1970 - J2000;
+  const fromJ = (j) => new Date((j + 0.5 - J1970) * dayMs);
+  const lw = rad * -lng, phi = rad * lat, d = toDays(date);
+  const n = Math.round(d - J0 - lw / (2 * Math.PI));
+  const ds = J0 + lw / (2 * Math.PI) + n;
+  const M = rad * (357.5291 + 0.98560028 * ds);
+  const L = M + rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const Jnoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+  if (isNaN(w)) return null; // midnattssol eller polarnatt
+  const a = J0 + (w + lw) / (2 * Math.PI) + n;
+  const Jset = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  return { rise: fromJ(Jnoon - (Jset - Jnoon)), set: fromJ(Jset) };
 }
 
 // ---------- rendering: väder ----------
 function renderWeather() {
   const el = $('#weather'), w = S.weather;
   const head = `<div class="card-head"><h2>Väder · ${esc(cfg.place || DEFAULTS.place)}</h2>${stamp('weather', 30, 'SMHI')}</div>`;
-  if (!w) { el.innerHTML = head + (S.err.weather ? '<p class="err">Kunde inte hämta väder från SMHI just nu. Försöker igen om en stund.</p>' : '<p class="empty">Hämtar väder…</p>'); return; }
+  const warns = warnHtml(S.warnings, 2);
+  if (!w) { el.innerHTML = head + warns + (S.err.weather ? '<p class="err">Kunde inte hämta väder från SMHI just nu. Försöker igen om en stund.</p>' : '<p class="empty">Hämtar väder…</p>'); return; }
   const deg = (t) => num(Math.round(t), 0) + '°';
-  el.innerHTML = head + `
+  const sun = sunTimes(new Date(), Number(cfg.lat || DEFAULTS.lat), Number(cfg.lon || DEFAULTS.lon));
+  const dayLen = sun ? Math.round((sun.set - sun.rise) / 60000) : 0;
+  const sunIcon = (up) => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B544" stroke-width="1.8" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7V3M${up ? '9.5 5.5 12 3l2.5 2.5' : '9.5 4.5 12 7l2.5-2.5'}"/></svg>`;
+  const showHours = S.wview !== 'days';
+  el.innerHTML = head + warns + `
     <div class="wnow">${wIcon(w.sym, 56)}
       <div><div class="big">${deg(w.temp)}</div>
       <div class="sub" style="margin-top:4px">${esc(WSYMB[Math.round(w.sym)] || '')}${w.wind != null ? ' · vind ' + num(Math.round(w.wind), 0) + ' m/s' : ''}</div></div>
     </div>
-    <div class="fc">${w.days.map((d) => `<div><span>${esc(d.label)}</span>${wIcon(d.sym, 26)}<b>${deg(d.max)} / ${deg(d.min)}</b></div>`).join('')}</div>`;
+    ${sun ? `<div class="wsun"><span>${sunIcon(true)}${hhmm(sun.rise)}</span><span>${sunIcon(false)}${hhmm(sun.set)}</span><span>${Math.floor(dayLen / 60)} h ${dayLen % 60} min dagsljus</span></div>` : ''}
+    <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px">
+      <div class="wtabs" role="group" aria-label="Prognos"><button type="button" data-act="wview" data-v="hours" aria-pressed="${showHours}">Timmar</button><button type="button" data-act="wview" data-v="days" aria-pressed="${!showHours}">Dagar</button></div>
+      ${showHours
+        ? `<div class="hrs">${(w.hours || []).map((h) => `<div><span>${String(h.t.getHours()).padStart(2, '0')}</span>${wIcon(h.sym, 24)}<b>${deg(h.temp)}</b></div>`).join('')}</div>`
+        : `<div class="fc" style="border-top:0;padding-top:0">${w.days.map((d) => `<div><span>${esc(d.label)}</span>${wIcon(d.sym, 26)}<b>${deg(d.max)} / ${deg(d.min)}</b></div>`).join('')}</div>`}
+    </div>`;
+  renderIdle();
 }
+
+// ---------- vila- och nattläge ----------
+let lastTouch = Date.now(), wakeGuardUntil = 0;
+const idleMinutes = () => { const n = Number(String(cfg.idleMin).replace(',', '.')); return isFinite(n) ? n : 3; };
+function nightNow() {
+  const m = String(cfg.night || '').match(/(\d{1,2})(?:[:.](\d{2}))?\s*[–—-]\s*(\d{1,2})(?:[:.](\d{2}))?/);
+  if (!m) return false;
+  const from = Number(m[1]) * 60 + Number(m[2] || 0), to = Number(m[3]) * 60 + Number(m[4] || 0);
+  const d = new Date(), t = d.getHours() * 60 + d.getMinutes();
+  return from <= to ? t >= from && t < to : t >= from || t < to;
+}
+function renderIdle() {
+  const el = $('#idle'); if (!el || el.hidden) return;
+  const d = new Date(), w = S.weather, p = S.prices;
+  el.classList.toggle('night', nightNow());
+  let price = '';
+  if (p && p.current) {
+    const now = Math.round(p.current.total * 100), t = p.today || [];
+    const avg = t.length ? t.reduce((a, x) => a + x.total * 100, 0) / t.length : now;
+    price = `<div><span style="color:${now <= avg ? 'var(--cheap)' : 'var(--dear)'}">${now} öre/kWh</span></div>`;
+  }
+  const v = vacuums()[0];
+  const vac = v && val(v, 'is_cleaning') ? `<div>${esc(v.name)} städar</div>` : '';
+  el.innerHTML = `<div class="iclock">${hhmm(d)}</div>
+    <div class="idate">${d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+    <div class="irow">${w ? `<div>${wIcon(w.sym, 40)}<span>${num(Math.round(w.temp), 0)}°</span></div>` : ''}${price}${vac}</div>
+    ${warnHtml(S.warnings, 1)}
+    <div class="ihint">Tryck var som helst för att visa dashboarden</div>`;
+}
+function goIdle() {
+  if (document.querySelector('dialog[open]')) return; // inte mitt i inställningar eller energivyn
+  const el = $('#idle'); el.hidden = false; renderIdle();
+}
+function wake() {
+  lastTouch = Date.now();
+  const el = $('#idle');
+  if (!el.hidden) { el.hidden = true; wakeGuardUntil = Date.now() + 700; S.room = null; renderControl(); }
+}
+['pointerdown', 'keydown', 'wheel'].forEach((ev) => document.addEventListener(ev, wake, { capture: true, passive: true }));
+document.addEventListener('mousemove', () => { if ($('#idle').hidden) lastTouch = Date.now(); }, { passive: true });
+// Trycket som väcker skärmen ska inte råka trycka på en knapp under
+document.addEventListener('click', (ev) => { if (Date.now() < wakeGuardUntil) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+setInterval(() => {
+  const mins = idleMinutes();
+  if (mins > 0 && $('#idle').hidden && Date.now() - lastTouch > mins * 60000) goIdle();
+  renderIdle();
+}, 15000);
 
 // ---------- rendering: el ----------
 // ---------- bästa tid att köra ----------
@@ -965,6 +1133,7 @@ document.addEventListener('click', (ev) => {
     case 'roomoff': roomLights(b.dataset.zone).forEach((x) => { if (isOn(x)) setCap(x.id, 'onoff', false); }); break;
     case 'mood': startMood(b.dataset.name); break;
     case 'day': S.day = b.dataset.day; renderPower(); break;
+    case 'wview': S.wview = b.dataset.v; renderWeather(); break;
     case 'alloff':
       Object.values(S.devices).forEach((x) => { if (isLight(x) && isOn(x)) setCap(x.id, 'onoff', false); if (isSpeaker(x) && val(x, 'speaker_playing')) setCap(x.id, 'speaker_playing', false); });
       S.lastMood = null; S.moodNote = ''; toast('Allt släckt'); break;
@@ -1021,6 +1190,7 @@ function start() {
   }
   renderWeather(); renderPower(); renderControl(); updateMode();
   loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
+  loadWarnings(); setInterval(loadWarnings, 15 * 60 * 1000);
   if (useTibber()) { loadTibber(); setInterval(loadTibber, 15 * 60 * 1000); }
   if (useHomey()) {
     loadHomey().then(loadFlows);

@@ -72,7 +72,16 @@ Knappar utan ett matchande Flow är gråa, och sidan talar om vilka som saknas. 
 | Stämningar | Namnen på dina Flows, upp till fyra. |
 | Favoriter | Enhetsnamn som ska ligga som snabbknappar. Tomt = fasaden och Sonos väljs automatiskt. |
 | Rumsordning | T.ex. `Hall, Kök, Vardagsrum`. Rum som inte nämns hamnar sist i bokstavsordning. Ändrar bara ordningen, skapar inga rum. |
+| Vila efter / Nattläge | Minuter innan vilovyn visas (standard 3, 0 = aldrig) och tider då vilovyn dimmas (standard 23–06). |
 | Apparater | En apparat per rad för "Bästa tid att köra": tid i timmar, förbrukning per körning och en tidsregel. Exempel: `Diskmaskin: 2 h, 1 kWh, klar 07:00` (ska vara färdig senast 07), `Tvättmaskin: 2 h, 1 kWh, 07–22` (får bara gå mellan 07 och 22), `Elbil: 4 h, 25 kWh, klar 06:30`. |
+
+## Väder
+
+Väderkortet visar vädret nu, soluppgång och solnedgång, och en prognos per timme eller per dag (välj med knapparna). Har SMHI utfärdat en varning som gäller din plats, till exempel för snöfall, halka eller vind, syns den överst på kortet och i vilovyn. Bara varningar för de närmaste två dygnen visas.
+
+## Vila- och nattläge
+
+När ingen har rört skärmen på några minuter byter sidan till en lugn vy med stor klocka, datum, väder, elpris och eventuell vädervarning. Under nattlägets tider dimmas vyn ner kraftigt så att den inte lyser upp rummet. Ett tryck var som helst visar dashboarden igen (trycket når inte knappar under). Tiderna ställer du in under kugghjulet: "Vila efter" (0 stänger av) och "Nattläge", t.ex. `23–06`. Själva skärmljusstyrkan styrs av plattan, t.ex. i Fully Kiosk.
 
 ## Energi
 
