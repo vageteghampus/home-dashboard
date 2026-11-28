@@ -747,7 +747,7 @@ function renderEnergy() {
   const maxD = Math.max(...days.map((d) => d.kwh), 0.1);
   const weekAvg = S.daily.length ? S.daily.reduce((a, d) => a + d.kwh, 0) / S.daily.length : null;
   // största förbrukare enligt Homey
-  const users = Object.values(S.devices).filter((d) => powerOf(d) >= 1)
+  const users = Object.values(S.devices).filter((d) => !isHouseMeter(d) && powerOf(d) >= 1)
     .sort((a, b) => powerOf(b) - powerOf(a)).slice(0, 8);
   const L = S.live;
   $('#ebody').innerHTML = `
@@ -778,6 +778,9 @@ function renderEnergy() {
 // ---------- rendering: styrning ----------
 // ---------- dammsugare (Roborock Cloud m.fl.) ----------
 const isVacuum = (d) => d.class === 'vacuumcleaner';
+// Elmätare för hela huset (Tibber Pulse, Tibber-hemmet, P1-mätare m.fl.) visas redan på elkortet,
+// så de hålls utanför rummen och "Drar mest just nu"
+const isHouseMeter = (d) => /com\.tibber|homey:app:com\.tibber/i.test(String(d.driverId || d.driverUri || '')) || !!(d.energy && d.energy.cumulative) || !!(d.energyObj && d.energyObj.cumulative);
 const vacuums = () => Object.values(S.devices).filter(isVacuum);
 // Rumsnamn från roboten matchas mot Homeys zonnamn, så "Kök" i Roborock-appen hör ihop med zonen "Kök"
 function vacRoomFor(zoneName) {
@@ -825,7 +828,7 @@ function renderVacuum() {
 
 function zoneList() {
   const byZone = {};
-  Object.values(S.devices).forEach((d) => { if (!d.zone || !S.zones[d.zone] || isVacuum(d)) return; (byZone[d.zone] = byZone[d.zone] || []).push(d); });
+  Object.values(S.devices).forEach((d) => { if (!d.zone || !S.zones[d.zone] || isVacuum(d) || isHouseMeter(d)) return; (byZone[d.zone] = byZone[d.zone] || []).push(d); });
   const order = list(cfg.roomOrder).map((x) => x.toLowerCase());
   const rank = (z) => { const i = order.indexOf(z.name.toLowerCase()); return i < 0 ? 999 : i; };
   // Rum som robotdammsugaren känner till visas också, även om de saknar andra enheter
