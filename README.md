@@ -68,7 +68,7 @@ Knappar utan ett matchande Flow är gråa, och sidan talar om vilka som saknas. 
 | Homeys IP-adress | T.ex. `192.168.1.50`. Sidan pratar med `https://192-168-1-50.homey.homeylocal.com`. |
 | Homey API-nyckel | Från steg 2. Tomt = exempelenheter. |
 | Tibber-token | Från steg 3. Tomt = exempelpriser. |
-| Latitud / Longitud / Ortnamn | Var vädret hämtas för. |
+| Latitud / Longitud / Ortnamn | Var väder och vädervarningar hämtas för. Tryck **Använd min plats** så fylls de i automatiskt (kräver att du tillåter platsåtkomst). |
 | Stämningar | Namnen på dina Flows, upp till fyra. |
 | Favoriter | Enhetsnamn som ska ligga som snabbknappar. Tomt = fasaden och Sonos väljs automatiskt. |
 | Rumsordning | T.ex. `Hall, Kök, Vardagsrum`. Rum som inte nämns hamnar sist i bokstavsordning. Ändrar bara ordningen, skapar inga rum. |

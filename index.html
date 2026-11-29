@@ -18,6 +18,7 @@
   --text:#EDEFF2; --muted:#9AA3AE; --amber:#F5B544; --warm:#2E2715; --cheap:#4FC3B0; --dear:#F08A4B; --mid:#55606E;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:disabled{cursor:not-allowed;opacity:.45}
@@ -254,6 +255,10 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
       <label>Longitud <input name="lon" inputmode="decimal" placeholder="17.3069"></label>
     </div>
     <label>Ortnamn <input name="place" placeholder="Sundsvall"></label>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button type="button" class="tbtn" data-act="geo">Använd min plats</button>
+      <span class="hint" id="geostatus">Fyller i latitud, longitud och ortnamn åt dig.</span>
+    </div>
     <label>Stämningar (namn på dina Flows, kommaseparerade)
       <input name="moods" placeholder="Morgon, Kväll, Hemma, Borta">
     </label>
@@ -1138,6 +1143,7 @@ document.addEventListener('click', (ev) => {
       Object.values(S.devices).forEach((x) => { if (isLight(x) && isOn(x)) setCap(x.id, 'onoff', false); if (isSpeaker(x) && val(x, 'speaker_playing')) setCap(x.id, 'speaker_playing', false); });
       S.lastMood = null; S.moodNote = ''; toast('Allt släckt'); break;
     case 'settings': openSettings(); break;
+    case 'geo': useMyLocation(); break;
     case 'vacfull': if (d) { setCap(d.id, 'clean_full', true); toast(d.name + ' börjar städa'); } break;
     case 'vacpause': if (d) setCap(d.id, 'pause_clean', true); break;
     case 'vacdock': if (d) { setCap(d.id, 'cancel_and_dock', true); toast(d.name + ' åker hem'); } break;
@@ -1166,6 +1172,26 @@ $('#sform').addEventListener('submit', () => {
   store.set('cfg', next);
   location.reload();
 });
+
+// ---------- "Använd min plats" ----------
+function useMyLocation() {
+  const f = $('#sform'), st = $('#geostatus');
+  if (!('geolocation' in navigator)) { st.textContent = 'Den här webbläsaren kan inte ta fram platsen. Fyll i den för hand.'; return; }
+  st.textContent = 'Tar fram platsen…';
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude.toFixed(4), lon = pos.coords.longitude.toFixed(4);
+    f.elements.lat.value = lat; f.elements.lon.value = lon;
+    st.textContent = 'Klart. Glöm inte att spara.';
+    try { // ortnamn från OpenStreetMap, bara en bonus
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=sv&lat=${lat}&lon=${lon}`);
+      const j = await r.json(), a = j.address || {};
+      const name = a.city || a.town || a.village || a.municipality || a.county || '';
+      if (name) { f.elements.place.value = name; st.textContent = 'Klart: ' + name + '. Glöm inte att spara.'; }
+    } catch (e) {}
+  }, (err) => {
+    st.textContent = err.code === 1 ? 'Platsen nekades. Tillåt platsåtkomst för sidan (i Fully Kiosk: slå på platstjänster i appens inställningar), eller fyll i för hand.' : 'Kunde inte ta fram platsen just nu. Fyll i den för hand eller försök igen.';
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+}
 
 // ---------- start ----------
 function updateMode() {
