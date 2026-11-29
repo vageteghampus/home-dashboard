@@ -524,6 +524,7 @@ function startLive() {
       } else if (m.type === 'next' && m.payload && m.payload.data && m.payload.data.liveMeasurement) {
         const lm = m.payload.data.liveMeasurement; backoff = 20000;
         const L = S.live; L.state = 'ok'; L.power = lm.power; L.at = new Date(); L.acc = lm.accumulatedConsumption; L.accCost = lm.accumulatedCost;
+        savePulseDay(L.at, L.acc, L.accCost);
         const last = L.hist[L.hist.length - 1];
         if (!last || Date.now() - last.t > 15000) { L.hist.push({ t: Date.now(), p: lm.power }); L.hist = L.hist.filter((x) => Date.now() - x.t < 30 * 60000); }
         renderLive();
@@ -533,6 +534,18 @@ function startLive() {
     ws.onclose = retry;
   };
   connect();
+}
+const dayKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+let pulseDaysSavedAt = 0;
+function savePulseDay(at, kwh, cost) {
+  if (typeof kwh !== 'number') return;
+  const days = store.get('pulseDays', {});
+  days[dayKey(at)] = { kwh, cost: cost || 0, t: at.getTime() };
+  // spara högst en gång i minuten, och bara de senaste 10 dagarna
+  if (Date.now() - pulseDaysSavedAt < 60000 && at.getHours() !== 23) return;
+  pulseDaysSavedAt = Date.now();
+  Object.keys(days).sort().slice(0, -10).forEach((k) => delete days[k]);
+  store.set('pulseDays', days);
 }
 const liveFresh = () => S.live.at && Date.now() - S.live.at.getTime() < 2 * 60000;
 function todayUsage() {
@@ -936,10 +949,30 @@ function renderEnergy() {
   const hasHours = slots.some((s) => s.n);
   const dearShare = totK > 0 ? Math.round(dearK / totK * 100) : null;
   // senaste 7 dagarna + idag
-  const days = S.daily.slice(-7).map((d) => ({ label: d.from.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', ''), kwh: d.kwh, cost: d.cost }));
+  const pulseDays = store.get('pulseDays', {});
+  const days = [];
+  for (let i = 7; i >= 1; i--) {
+    const d0 = new Date(mid); d0.setDate(d0.getDate() - i);
+    const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+    const label = d0.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', '');
+    const daily = S.daily.find((n) => n.from.getTime() === d0.getTime());
+    const hrs = S.hourly.filter((n) => n.from >= d0 && n.from < d1);
+    const pd = pulseDays[dayKey(d0)];
+    const pulseFull = pd && new Date(pd.t).getHours() === 23; // sparad strax före midnatt
+    if (daily) days.push({ label, kwh: daily.kwh, cost: daily.cost, full: true });
+    else if (hrs.length >= 23) days.push({ label, kwh: hrs.reduce((a, n) => a + n.kwh, 0), cost: hrs.reduce((a, n) => a + n.cost, 0), full: true });
+    else if (pulseFull) days.push({ label, kwh: pd.kwh, cost: pd.cost, full: true });
+    else if (hrs.length || pd) {
+      const fromH = hrs.length ? { kwh: hrs.reduce((a, n) => a + n.kwh, 0), cost: hrs.reduce((a, n) => a + n.cost, 0) } : null;
+      const best = pd && (!fromH || pd.kwh > fromH.kwh) ? pd : fromH;
+      days.push({ label, kwh: best.kwh, cost: best.cost, partial: true });
+    } else days.push({ label, none: true });
+  }
   const u = todayUsage(); if (u) days.push({ label: 'idag', kwh: u.kwh, cost: u.cost, today: true });
-  const maxD = Math.max(...days.map((d) => d.kwh), 0.1);
-  const weekAvg = S.daily.length ? S.daily.reduce((a, d) => a + d.kwh, 0) / S.daily.length : null;
+  const fullDays = days.filter((d) => d.full);
+  const maxD = Math.max(...days.map((d) => d.kwh || 0), 0.1);
+  const weekAvg = fullDays.length ? fullDays.reduce((a, d) => a + d.kwh, 0) / fullDays.length : null;
+  const anyPartial = days.some((d) => d.partial);
   // största förbrukare enligt Homey
   const users = Object.values(S.devices).filter((d) => !isHouseMeter(d) && powerOf(d) >= 1)
     .sort((a, b) => powerOf(b) - powerOf(a)).slice(0, 8);
@@ -958,8 +991,8 @@ function renderEnergy() {
       </div>
       <div class="esec">
         <h4>Senaste veckan</h4>
-        ${days.length ? days.map((d) => `<div class="drow${d.today ? ' today' : ''}"><span>${esc(d.label)}</span><div class="track"><i style="width:${Math.round(d.kwh / maxD * 100)}%"></i></div><span class="n">${num(d.kwh, 0)} kWh · ${num(Math.round(d.cost), 0)} kr</span></div>`).join('')
-          + (weekAvg != null ? `<div class="sub">Snitt ${num(weekAvg, 0)} kWh per dag. "Idag" är hittills.</div>` : '')
+        ${days.some((d) => !d.none) ? days.map((d) => `<div class="drow${d.today ? ' today' : ''}"><span>${esc(d.label)}</span><div class="track"><i style="width:${d.none ? 0 : Math.round(d.kwh / maxD * 100)}%;${d.partial ? 'opacity:.5' : ''}"></i></div><span class="n">${d.none ? 'ingen data' : (d.partial ? 'minst ' : '') + num(d.kwh, 0) + ' kWh · ' + num(Math.round(d.cost), 0) + ' kr'}</span></div>`).join('')
+          + (weekAvg != null ? `<div class="sub">Snitt ${num(weekAvg, 0)} kWh per dag (hela dagar). "Idag" är hittills.${anyPartial ? ' "Minst" betyder att data saknas för en del av dagen. Den fylls i när Tibber har räknat klart.' : ''}</div>` : '')
           : '<p class="empty">Ingen dagsdata från Tibber än.</p>'}
       </div>
     </div>
