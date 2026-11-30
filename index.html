@@ -60,6 +60,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .duo>div{background:var(--inset);border-radius:14px;padding:12px 14px}
 .duo .k{font-size:13px;color:var(--muted)}
 .duo .v{font-size:17px;font-weight:500;margin-top:4px}
+.foot:focus{outline:none}
+.foot:focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:6px}
+.topuse{display:flex;flex-direction:column;gap:2px}
+.topuse h4{margin:0 0 4px;font-size:13px;font-weight:500;color:var(--muted)}
+.topuse .r{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+.topuse .r:last-child{border-bottom:0}
+.topuse .r span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topuse .r small{color:var(--muted);font-size:12px;margin-left:6px}
+.topuse .r b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .foot{border-top:1px solid var(--line);padding:12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;margin-top:auto;width:100%;text-align:left;min-height:44px}
 .foot .chev{color:var(--muted);font-size:18px}
 .brow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
@@ -188,6 +197,10 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 @media (min-width:900px){
   main{grid-template-columns:repeat(3,minmax(0,1fr))}
   .col-control{order:0}
+}
+@media (min-width:900px) and (max-height:860px){
+  #power{gap:12px}
+  #power .bars{height:104px}
 }
 @media (min-width:900px) and (min-height:600px){
   .app{height:100vh;height:100dvh;padding:24px 28px}
@@ -875,6 +888,17 @@ function renderBest() {
     ${!r.hasTomorrow && anyPartial ? '<p class="hint">Morgondagens priser kommer runt kl 13, då kan förslagen ändras.</p>' : ''}`;
 }
 
+function topUsers(n) {
+  return Object.values(S.devices).filter((d) => !isHouseMeter(d) && powerOf(d) >= 1)
+    .sort((a, b) => powerOf(b) - powerOf(a)).slice(0, n);
+}
+// Topplistan på elkortet: 3 rader på en platta, fler om skärmen är hög
+function topUseHtml() {
+  const n = window.innerHeight >= 1000 ? 6 : window.innerHeight >= 760 ? 3 : 2;
+  const list = topUsers(n);
+  if (!list.length) return '';
+  return `<h4>Drar mest just nu</h4>${list.map((d) => `<div class="r"><span>${esc(d.name)}<small>${esc((S.zones[d.zone] || {}).name || '')}</small></span><b>${fmtW(powerOf(d))}</b></div>`).join('')}`;
+}
 function todayLineHtml() {
   const u = todayUsage(), pct = vsYesterday(u);
   const cmpY = pct == null ? '' : ` · <span style="color:${pct <= 0 ? 'var(--cheap)' : 'var(--dear)'}">${pct <= 0 ? num(-pct, 0) + ' % mindre' : num(pct, 0) + ' % mer'} än igår</span>`;
@@ -927,6 +951,7 @@ function renderPower() {
     ${chart}
     ${S.err.tibber ? '<p class="err">Visar senast hämtade priser – Tibber svarar inte just nu.</p>' : ''}
     ${S.live.state !== 'off' ? `<div class="live" id="live">${liveHtml()}</div>` : ''}
+    <div class="topuse" id="topuse">${topUseHtml()}</div>
     <button type="button" class="foot" data-act="energy"><span id="todayline">${todayLineHtml()}</span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 
@@ -978,8 +1003,7 @@ function renderEnergy() {
   const weekAvg = fullDays.length ? fullDays.reduce((a, d) => a + d.kwh, 0) / fullDays.length : null;
   const anyPartial = days.some((d) => d.partial);
   // största förbrukare enligt Homey
-  const users = Object.values(S.devices).filter((d) => !isHouseMeter(d) && powerOf(d) >= 1)
-    .sort((a, b) => powerOf(b) - powerOf(a)).slice(0, 8);
+  const users = topUsers(8);
   const L = S.live;
   $('#ebody').innerHTML = `
     <div class="ehead"><h3>Energi</h3><button type="button" class="obtn" data-act="energyclose" aria-label="Stäng">✕</button></div>
@@ -1099,6 +1123,7 @@ function devState0(d) {
   return '';
 }
 function renderControl() {
+  const tu = document.getElementById('topuse'); if (tu) tu.innerHTML = topUseHtml();
   renderVacuum();
   const demo = !useHomey();
   // stämningar
