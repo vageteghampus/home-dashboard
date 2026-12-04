@@ -162,6 +162,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .room .open{flex:1;min-width:0;align-self:stretch;text-align:left;padding:10px 0 10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .room .rbtns{display:flex;gap:6px;flex:none}
 .room b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .clim{display:flex;gap:10px;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.room .clim span{display:inline-flex;align-items:center;gap:3px}
 .room small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room .rbtns .ibtn{width:42px;height:42px}
 @media (max-width:520px){.rooms{grid-template-columns:minmax(0,1fr)}}
@@ -334,6 +336,8 @@ const ICON = {
   back: `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`,
   lock: `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
   power: (c = 'currentColor') => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>`,
+  therm: `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F0A36A" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>`,
+  drop: `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7FB6E8" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>`,
   vac: `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9AA3AE" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M7 8.5h3"/></svg>`,
   dot: `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6"/></svg>`,
   sun: (s = 26) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#F5B544" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>`,
@@ -1081,6 +1085,20 @@ function renderVacuum() {
     ${roomsMissing ? `<p class="hint">Rumsstädning: <button type="button" class="tbtn" data-act="vacrooms" data-id="${id}" style="height:36px;margin-left:6px">Hämta rum från roboten</button></p>` : ''}`;
 }
 
+// Klimat: bara riktiga sensorer och termostater (inte t.ex. en Shellys inre temperatur)
+const isClimate = (d) => d.class === 'sensor' || d.class === 'thermostat' || d.class === 'heater' || (!cap(d, 'onoff') && !isVacuum(d) && (cap(d, 'measure_temperature') || cap(d, 'measure_humidity')));
+function roomClimate(devs) {
+  const avg = (c) => { const v = devs.filter((d) => isClimate(d) && d.available !== false).map((d) => val(d, c)).filter((x) => typeof x === 'number'); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  return { t: avg('measure_temperature'), h: avg('measure_humidity') };
+}
+function climateHtml(cl) {
+  if (cl.t == null && cl.h == null) return '';
+  const parts = [];
+  if (cl.t != null) parts.push(`<span class="ct">${ICON.therm}${num(Math.round(cl.t * 10) / 10)}°</span>`);
+  if (cl.h != null) parts.push(`<span class="ch">${ICON.drop}${num(Math.round(cl.h), 0)} %</span>`);
+  return `<span class="clim">${parts.join('')}</span>`;
+}
+
 function zoneList() {
   const byZone = {};
   Object.values(S.devices).forEach((d) => { if (!d.zone || !S.zones[d.zone] || isVacuum(d) || isHouseMeter(d)) return; (byZone[d.zone] = byZone[d.zone] || []).push(d); });
@@ -1119,7 +1137,10 @@ function devState0(d) {
     const dim = val(d, 'dim');
     return dim != null ? 'På · ' + Math.round(dim * 100) + ' %' : 'På';
   }
-  if (cap(d, 'measure_temperature')) return num(val(d, 'measure_temperature')) + '°';
+  if (cap(d, 'measure_temperature') || cap(d, 'measure_humidity')) {
+    const t = val(d, 'measure_temperature'), h = val(d, 'measure_humidity'), b = val(d, 'measure_battery');
+    return [typeof t === 'number' ? num(Math.round(t * 10) / 10) + '°' : '', typeof h === 'number' ? num(Math.round(h), 0) + ' % luftfuktighet' : '', typeof b === 'number' && b <= 20 ? 'låg batterinivå' : ''].filter(Boolean).join(' · ');
+  }
   return '';
 }
 function renderControl() {
@@ -1161,9 +1182,11 @@ function renderControl() {
       const status = lights.length ? (n === 0 ? 'Släckt' : n === lights.length ? (lights.length === 1 ? 'Tänd' : 'Allt på') : n + ' av ' + lights.length + ' på') : r.devs.length ? r.devs.length + (r.devs.length === 1 ? ' enhet' : ' enheter') : 'Kan dammsugas';
       const vr = vacRoomFor(r.zone.name);
       const w = r.devs.reduce((a, d) => a + (powerOf(d) || 0), 0);
-      const st = status + (w >= 1 ? ' · ' + fmtW(w) : '');
+      const cl = roomClimate(r.devs);
+      const onlyClimate = !lights.length && r.devs.length && r.devs.every((d) => isClimate(d));
+      const st = (onlyClimate ? '' : status) + (w >= 1 ? (onlyClimate ? '' : ' · ') + fmtW(w) : '');
       return `<div class="room ${n ? 'on' : ''}">
-        <button type="button" class="open" data-act="room" data-zone="${esc(r.zone.id)}"><b>${esc(r.zone.name)}</b><small>${st}</small></button>
+        <button type="button" class="open" data-act="room" data-zone="${esc(r.zone.id)}"><b>${esc(r.zone.name)}</b>${climateHtml(cl)}${st ? `<small>${st}</small>` : ''}</button>
         <div class="rbtns">${vr ? `<button type="button" class="ibtn" data-act="vacroom" data-id="${esc(vr.v.id)}" data-room="${esc(vr.id)}" data-zone="${esc(r.zone.id)}" aria-label="Dammsug ${esc(r.zone.name)}">${ICON.vac}</button>` : ''}${lights.length ? `<button type="button" class="ibtn ${n ? 'lit' : ''}" data-act="roomtoggle" data-zone="${esc(r.zone.id)}" aria-label="${n ? 'Släck' : 'Tänd'} ${esc(r.zone.name)}">${ICON.bulb('#9AA3AE')}</button>` : ''}</div>
       </div>`;
     }).join('')}</div>`;
@@ -1218,7 +1241,7 @@ document.addEventListener('click', (ev) => {
   switch (act) {
     case 'toggle': if (d) setCap(d.id, 'onoff', !isOn(d)); break;
     case 'power': if (d) {
-      if (isOn(d)) {
+      if (isOn(d) && isAppliance(d)) {
         const running = (powerOf(d) || 0) >= 5;
         if (!confirm(`Slå av strömmen till ${d.name}?${running ? '\n\nDen verkar vara igång just nu.' : ''}`)) break;
       }

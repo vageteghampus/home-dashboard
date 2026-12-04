@@ -92,6 +92,14 @@ När ingen har rört skärmen på några minuter byter sidan till en lugn vy med
 - **Rumsrutorna** visar hur många watt rummet drar just nu.
 - Effekten per enhet och rum är antingen uppmätt (smarta uttag, termostater) eller Homeys egen uppskattning för lampor, samma siffror som i Energi-fliken i Homey-appen. Uppskattningen går att justera per enhet i Homey under enhetens energiinställningar.
 
+## Temperatur och luftfuktighet
+
+Temperatur- och fuktsensorer (t.ex. IKEA TIMMERFLOTTE) som ligger i ett rum i Homey visas direkt på rummets ruta, t.ex. "20,6° · 35 %". Har rummet flera sensorer visas medelvärdet. Bara riktiga sensorer och termostater räknas, inte lampor och uttag som rapporterar sin egen inre temperatur. Namnet på sensorn spelar ingen roll, det är rummet som avgör.
+
+## Uttag
+
+Uttag som inte är lampor (t.ex. ett element) får en strömknapp. Maskiner som tvättmaskin, diskmaskin och torktumlare (sätt "Inkopplad" i Homey, eller ha ordet i namnet) visar "Igång" eller "Står still", och sidan frågar innan strömmen slås av. Sitter en lampa i ett uttag, sätt "Inkopplad" till Lampa så blir det en vanlig lampa.
+
 ## Robotdammsugare
 
 Har du en robotdammsugare i Homey (t.ex. Roborock via appen **Roborock Cloud**) visas ett eget kort med status, batteri, senaste städningen och knapparna **Städa allt**, **Pausa**, **Åk hem** och **Hitta** (roboten piper). Har den fastnat eller fått problem syns det i rött.
