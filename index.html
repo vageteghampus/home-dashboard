@@ -45,6 +45,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .empty{font-size:14px;color:var(--muted);line-height:1.4}
 /* väder */
 .wnow{display:flex;align-items:center;gap:16px}
+.wnow > div:nth-child(2){flex:1;min-width:0}
+.wnow .wtabs{align-self:flex-start}
 .fc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .fc div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .fc b{font-size:15px;font-weight:500;color:var(--text);white-space:nowrap}
@@ -88,7 +90,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .vbtns .tbtn{flex:1;min-width:110px}
 .wsun{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
 .wsun span{display:inline-flex;align-items:center;gap:6px}
-.wtabs{display:flex;gap:4px;background:var(--inset);border-radius:10px;padding:3px;align-self:flex-start}
+.wtabs{display:flex;gap:4px;background:var(--inset);border-radius:10px;padding:3px;flex:none}
 .wtabs button{height:32px;padding:0 12px;border-radius:8px;font-size:13px}
 .wtabs button[aria-pressed="true"]{background:var(--edge)}
 .hrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -159,10 +161,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(64px,auto);gap:8px}
 .room{background:var(--card);border-radius:16px;display:flex;align-items:center;padding-right:8px;min-width:0}
 .room.on{background:var(--warm)}
-.room .open{flex:1;min-width:0;align-self:stretch;text-align:left;padding:10px 0 10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.room .open{flex:1;min-width:0;overflow:hidden;align-self:stretch;text-align:left;padding:10px 6px 10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .room .rbtns{display:flex;gap:6px;flex:none}
 .room b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.room .clim{display:flex;gap:10px;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.room .clim{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:1px;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .room .clim span{display:inline-flex;align-items:center;gap:3px}
 .room .clim .ch.ok{color:var(--text)}
 .room .clim .ch.ok svg{color:#7D8792}
@@ -206,8 +208,28 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
   .col-control{order:0}
 }
 @media (min-width:900px) and (max-height:860px){
+  main,.col{gap:12px}
+  .card{padding:16px 18px;gap:12px}
+  .big{font-size:42px}
+  .wnow svg{width:48px;height:48px}
+  .brow{padding:8px 0}
+  .warn{padding:8px 12px}
+  .warn small{display:inline;margin:0 0 0 6px}
+  .hrs div{gap:2px}
+  .vbtns .tbtn{height:38px}
+  .vstat .sub{margin-top:0}
+  .brow .bico{width:32px;height:32px}
+  .vbtns .tbtn{height:40px}
+  .hrs b{font-size:14px}
   #power{gap:12px}
   #power .bars{height:104px}
+}
+@media (min-width:900px) and (max-height:780px){
+  .wsun .dlen{display:none}
+  .hrs svg{width:20px;height:20px}
+  .brow .bname small{display:inline;margin-left:4px}
+  .card{padding:14px 16px;gap:10px}
+  .clock{font-size:50px !important}
 }
 @media (min-width:900px) and (min-height:600px){
   .app{height:100vh;height:100dvh;padding:24px 28px}
@@ -756,11 +778,11 @@ function renderWeather() {
   el.innerHTML = head + warns + `
     <div class="wnow">${wIcon(w.sym, 56)}
       <div><div class="big">${deg(w.temp)}</div>
-      <div class="sub" style="margin-top:4px">${esc(WSYMB[Math.round(w.sym)] || '')}${w.wind != null ? ' · vind ' + num(Math.round(w.wind), 0) + ' m/s' : ''}</div></div>
-    </div>
-    ${sun ? `<div class="wsun"><span>${sunIcon(true)}${hhmm(sun.rise)}</span><span>${sunIcon(false)}${hhmm(sun.set)}</span><span>${Math.floor(dayLen / 60)} h ${dayLen % 60} min dagsljus</span></div>` : ''}
-    <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px">
+      <div class="sub" style="margin-top:4px">${esc(WSYMB[Math.round(w.sym)] || '')}${w.wind != null ? ' · vind\u00a0' + num(Math.round(w.wind), 0) + '\u00a0m/s' : ''}</div></div>
       <div class="wtabs" role="group" aria-label="Prognos"><button type="button" data-act="wview" data-v="hours" aria-pressed="${showHours}">Timmar</button><button type="button" data-act="wview" data-v="days" aria-pressed="${!showHours}">Dagar</button></div>
+    </div>
+    ${sun ? `<div class="wsun"><span>${sunIcon(true)}${hhmm(sun.rise)}</span><span>${sunIcon(false)}${hhmm(sun.set)}</span><span class="dlen">${Math.floor(dayLen / 60)} h ${dayLen % 60} min dagsljus</span></div>` : ''}
+    <div style="border-top:1px solid var(--line);padding-top:12px">
       ${showHours
         ? `<div class="hrs">${(w.hours || []).map((h) => `<div><span>${String(h.t.getHours()).padStart(2, '0')}</span>${wIcon(h.sym, 24)}<b>${deg(h.temp)}</b></div>`).join('')}</div>`
         : `<div class="fc" style="border-top:0;padding-top:0">${w.days.map((d) => `<div><span>${esc(d.label)}</span>${wIcon(d.sym, 26)}<b>${deg(d.max)} / ${deg(d.min)}</b></div>`).join('')}</div>`}
@@ -910,7 +932,8 @@ function topUseHtml() {
 }
 function todayLineHtml() {
   const u = todayUsage(), pct = vsYesterday(u);
-  const cmpY = pct == null ? '' : ` · <span style="color:${pct <= 0 ? 'var(--cheap)' : 'var(--dear)'}">${pct <= 0 ? num(-pct, 0) + ' % mindre' : num(pct, 0) + ' % mer'} än igår</span>`;
+  const pr = pct == null ? null : Math.round(pct);
+  const cmpY = pr == null ? '' : pr === 0 ? ' · <span style="color:var(--muted)">som igår</span>' : ` · <span style="color:${pr < 0 ? 'var(--cheap)' : 'var(--dear)'}">${pr < 0 ? num(-pr, 0) + ' % mindre' : num(pr, 0) + ' % mer'} än igår</span>`;
   return `<span style="color:var(--muted)">Idag </span>${u ? num(u.kwh) + ' kWh · ca ' + num(Math.round(u.cost), 0) + ' kr' + cmpY : 'Ingen förbrukningsdata än'}`;
 }
 function renderPower() {
