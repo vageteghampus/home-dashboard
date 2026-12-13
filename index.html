@@ -88,7 +88,22 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .vstat b{font-size:17px;font-weight:600}
 .vbtns{display:flex;gap:8px;flex-wrap:wrap}
 .vbtns .tbtn{flex:1;min-width:110px}
-.wsun{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.wsun{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+#weather,#power,#best,#vacuum{container-type:inline-size}
+.card-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card-head .src{flex:none}
+@container (max-width:340px){
+  .wsun .dlen,.upd{display:none}
+  .wsun{gap:10px}
+  .wsun .wtabs button{height:30px;padding:0 9px;font-size:12px}
+  .duo>div{padding:10px 12px}
+  .duo .v{font-size:14px;white-space:nowrap}
+  .brow .bname span{margin-left:0;display:block}
+  .warn > div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .warn small{display:inline;margin-left:6px}
+  .wnow svg{width:44px;height:44px}
+  .hrs div{gap:2px}
+}
 .wsun span{display:inline-flex;align-items:center;gap:6px}
 .wtabs{display:flex;gap:4px;background:var(--inset);border-radius:10px;padding:3px;flex:none}
 .wtabs button{height:32px;padding:0 12px;border-radius:8px;font-size:13px}
@@ -202,10 +217,96 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 .hint{font-size:13px;color:var(--muted);line-height:1.4;margin:0}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1}
+/* ramverk: sidomeny (platta) och flikrad (mobil) */
+.shell{min-height:100vh}
+.side{display:none}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:rgba(15,18,22,.97);border-top:1px solid #1E242C;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:6px 0;min-height:52px;position:relative}
+.tabbar button[aria-current="page"]{color:var(--text);font-weight:600}
+.tabbar .pip{position:absolute;top:6px;left:calc(50% + 8px);width:7px;height:7px;border-radius:50%;background:var(--dear)}
+.app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.vhead{order:3;flex-basis:100%;min-width:0}
+.vhead h1{margin:0;font-size:24px;font-weight:600}
+.vsum{font-size:14px;color:var(--muted);margin-top:2px}
+.vsum .ok{color:var(--cheap)} .vsum .alert{color:var(--dear)}
+.view{display:flex;flex-direction:column;gap:14px;min-width:0}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
+.rgrid .panel .clim{display:flex;gap:10px;font-size:13px;margin-top:2px}
+.rgrid .panel .clim span{display:inline-flex;align-items:center;gap:3px}
+/* klimat */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-content:start}
+.ccard{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ccard .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ccard .top b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .top small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .t{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px}
+.ccard .t .deg{font-size:36px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.ccard .t .tr{font-size:13px;color:var(--muted)}
+.ccard .hum{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.ccard .hum span{display:inline-flex;align-items:center;gap:5px}
+.spk{width:100%;height:36px;display:block}
+.lvl-ok{color:var(--text)} .lvl-dry{color:#8FC1F0} .lvl-high{color:#F5C46B} .lvl-wet{color:#F08A4B}
+.air{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:10px;row-gap:2px;font-size:12px;border-radius:10px;padding:7px 10px;border:1px solid var(--edge);background:var(--inset)}
+.air.mid{background:#3a2e14;border-color:#6b5a1c;color:#F5D58A}
+.air.bad{background:#3a1f16;border-color:#7a3322;color:#F7B49A}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.kv:first-of-type{border-top:0}
+.kv small{display:block;color:var(--muted);font-size:12px}
+.att{font-size:13px;line-height:1.45;padding:6px 0;border-top:1px solid var(--line)}
+.att:first-of-type{border-top:0}
+/* väder */
+.h24wrap{overflow-x:auto}
+.h24{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;min-width:540px}
+#v-energy .esec,#v-energy .live{background:var(--card)}
+.h24 div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.h24 b{font-size:14px;font-weight:500;color:var(--text)}
+.wday{display:grid;grid-template-columns:88px 30px minmax(0,1fr) 120px 76px;align-items:center;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.wday:first-of-type{border-top:0}
+.wday .rng{height:8px;border-radius:4px;background:var(--line);position:relative}
+.wday .rng i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#8FC1F0,#F5B544)}
+.wday .d{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){.wday{grid-template-columns:76px 28px minmax(0,1fr) 72px}.wday .d{display:none}}
+/* status */
+.issue{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.issue:first-of-type{border-top:0}
+.issue .ico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--inset)}
+.issue.err .ico{background:#3a1f16;color:#F7B49A} .issue.warn .ico{background:#3a2e14;color:#F5D58A}
+.issue b{display:block;font-size:15px;font-weight:500}
+.issue small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.brow2{display:grid;grid-template-columns:minmax(0,1fr) 56px 44px;align-items:center;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.brow2:first-of-type{border-top:0}
+.brow2 small{color:var(--muted);font-size:12px;margin-left:6px}
+.brow2 .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.brow2 .track i{display:block;height:100%;border-radius:4px}
 /* platta och större: tre kolumner som fyller skärmen */
 @media (min-width:900px){
-  main{grid-template-columns:repeat(3,minmax(0,1fr))}
+  main{grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,1.15fr)}
   .col-control{order:0}
+  body{background:radial-gradient(1200px 700px at 85% -10%,#1B2230 0%,var(--bg) 60%) fixed var(--bg)}
+  .shell{display:flex}
+  .tabbar{display:none}
+  .app{flex:1;min-width:0;max-width:none;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .side{display:flex;flex-direction:column;gap:4px;width:216px;flex:none;padding:22px 10px;border-right:1px solid #1E242C;background:rgba(10,12,15,.45)}
+  .sbrand{padding:0 12px 14px}
+  .sclock{font-size:52px;font-weight:500;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+  .sdate{font-size:13px;color:var(--muted);margin-top:6px}
+  .sdate::first-letter{text-transform:uppercase}
+  .swx{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:8px;min-height:20px}
+  .nitem{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;text-align:left;width:100%;min-height:50px}
+  .nitem .ni{color:var(--muted);display:flex}
+  .nitem[aria-current="page"]{background:#232A34}
+  .nitem[aria-current="page"] .ni{color:var(--text)}
+  .nitem span{display:flex;flex-direction:column;min-width:0}
+  .nitem b{font-size:15px;font-weight:500}
+  .nitem[aria-current="page"] b{font-weight:600}
+  .nitem small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nitem small.alert{color:var(--dear)}
+  .side .nset{margin-top:auto;min-height:44px}
+  .hleft,.hgear{display:none !important}
+  .vhead{order:0;flex-basis:auto;flex:1}
+  header{align-items:center}
+  .vgrid{grid-template-columns:minmax(0,1fr) 280px}
 }
 @media (min-width:900px) and (max-height:860px){
   main,.col{gap:12px}
@@ -226,14 +327,19 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 }
 @media (min-width:900px) and (max-height:780px){
   .wsun .dlen{display:none}
+  .big{font-size:38px}
+  .warn{padding:6px 10px}
+  .wnow svg{width:40px;height:40px}
   .hrs svg{width:20px;height:20px}
   .brow .bname small{display:inline;margin-left:4px}
   .card{padding:14px 16px;gap:10px}
   .clock{font-size:50px !important}
 }
 @media (min-width:900px) and (min-height:600px){
-  .app{height:100vh;height:100dvh;padding:24px 28px}
+  .shell{height:100vh;height:100dvh}
+  .app{height:100%;padding:22px 24px}
   main{flex:1;min-height:0}
+  .view{flex:1;min-height:0;overflow:auto}
   .col{min-height:0;overflow:auto}
   .clock{font-size:60px}
   .grow{flex:1;min-height:0}
@@ -242,22 +348,33 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 </style>
 </head>
 <body>
+<div class="shell">
+<nav class="side" aria-label="Vyer">
+  <div class="sbrand">
+    <div class="sclock js-clock">--:--</div>
+    <div class="sdate js-date"></div>
+    <div class="swx" id="swx"></div>
+  </div>
+  <div id="navitems" style="display:flex;flex-direction:column;gap:4px"></div>
+  <button type="button" class="nitem nset" data-act="settings"><span class="ni"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><span><b style="font-size:14px;color:var(--muted)">Inställningar</b></span></button>
+</nav>
 <div class="app">
   <header>
     <div class="hleft">
-      <div class="clock" id="clock">--:--</div>
-      <div class="date" id="date"></div>
+      <div class="clock js-clock" id="clock">--:--</div>
+      <div class="date js-date" id="date"></div>
     </div>
+    <div class="vhead"><h1 id="vtitle">Hem</h1><div class="vsum" id="vsum"></div></div>
     <div class="hright">
       <span class="chip" id="mode" hidden></span>
       <button class="hbtn" type="button" data-act="alloff">Släck allt</button>
-      <button class="hbtn" type="button" data-act="settings" aria-label="Inställningar">
+      <button class="hbtn hgear" type="button" data-act="settings" aria-label="Inställningar">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
     </div>
   </header>
 
-  <main>
+  <main id="v-home">
     <div class="col col-weather">
       <section class="card" id="weather" aria-live="polite"></section>
       <section class="card" id="best"></section>
@@ -277,6 +394,13 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
       <div id="rooms" class="grow" style="display:flex;flex-direction:column;min-height:0"></div>
     </div>
   </main>
+  <section class="view" id="v-rooms" hidden></section>
+  <section class="view" id="v-climate" hidden></section>
+  <section class="view" id="v-energy" hidden><div class="ewrap" id="ebody" style="padding:0"></div></section>
+  <section class="view" id="v-weather" hidden></section>
+  <section class="view" id="v-status" hidden></section>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Vyer"></nav>
 </div>
 
 <dialog id="settings">
@@ -325,7 +449,6 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
     </div>
   </form>
 </dialog>
-<dialog id="energy" class="big-d"><div class="ewrap" id="ebody"></div></dialog>
 <div id="idle" hidden role="button" aria-label="Tryck för att visa dashboarden"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -377,8 +500,8 @@ const ICON = {
 // ---------- klocka ----------
 function tickClock() {
   const d = new Date();
-  $('#clock').textContent = hhmm(d);
-  $('#date').textContent = d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.querySelectorAll('.js-clock').forEach((e) => { e.textContent = hhmm(d); });
+  document.querySelectorAll('.js-date').forEach((e) => { e.textContent = d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }); });
 }
 
 // ---------- tillstånd ----------
@@ -391,7 +514,7 @@ const S = {
   updated: { homey: null, tibber: null, weather: null },
   hourly: [], daily: [], homeId: null, wsUrl: null,
   live: { state: 'off', power: null, at: null, acc: null, accCost: null, hist: [] },
-  day: 'today', room: null, lastMood: null, moodNote: ''
+  day: 'today', room: null, lastMood: null, moodNote: '', view: 'home'
 };
 
 // ---------- exempeldata ----------
@@ -426,6 +549,14 @@ function demoHomey() {
   zones.tvatt = { id: 'tvatt', name: 'Tvättstuga' };
   devices.vac.capabilitiesObj.clean_room_pick.values.push({ id: '21', title: 'Tvättstuga' });
   devices.mower = { id: 'mower', name: 'Gardena-klippare', zone: 'z7', class: 'other', available: true, capabilitiesObj: {} };
+  const sensor = (id, n, zid, t, h, extra) => { devices[id] = { id, name: n, zone: zid, class: 'sensor', available: true, capabilitiesObj: Object.assign({ measure_temperature: { value: t }, measure_humidity: { value: h }, measure_battery: { value: 80 } }, extra || {}) }; };
+  sensor('s0', 'Klimat hall', 'z0', 20.1, 36); sensor('s1', 'Klimat kök', 'z1', 21.2, 33); sensor('s6', 'Klimat badrum', 'z6', 23.0, 64, { measure_battery: { value: 14 } });
+  sensor('s4', 'Luftkvalitet', 'z4', 19.4, 41, { measure_co2: { value: 1120 }, measure_pm25: { value: 4 } }); delete devices.s4.capabilitiesObj.measure_battery;
+  // påhittad historik så att trender och kurvor syns i exempelläget
+  const now = Date.now();
+  [['z0', 20.1, 0.3], ['z1', 21.2, 0.8], ['z6', 23.0, 1.2], ['z4', 19.4, 0.5]].forEach(([z, t, a], k) => {
+    climHist[z] = Array.from({ length: 96 }, (_, i) => [now - (95 - i) * 15 * 60000, Math.round((t + a * Math.sin(i / 12 + k) - a * Math.sin(95 / 12 + k)) * 10) / 10, 40]);
+  });
   S.zones = zones; S.devices = devices;
   S.flows = list(cfg.moods).map((n, i) => ({ id: 'f' + i, name: n, kind: 'demo' }));
 }
@@ -471,6 +602,7 @@ async function loadHomey() {
   try {
     const [devices, zones] = await Promise.all([homey('/api/manager/devices/device'), homey('/api/manager/zones/zone')]);
     S.devices = devices || {}; S.zones = zones || {}; S.err.homey = null; S.updated.homey = new Date();
+    sampleClimate();
   } catch (e) { S.err.homey = e.message === 'auth' ? 'auth' : 'net'; }
   renderControl();
 }
@@ -530,7 +662,7 @@ function stamp(key, everyMin, label) {
   const t = S.updated[key];
   if (!t) return `<span class="src">${label}</span>`;
   const stale = Date.now() - t.getTime() > everyMin * 2.5 * 60000;
-  return `<span class="src${stale ? ' stale' : ''}">${label} · ${stale ? 'senast' : 'uppdaterad'} ${hhmm(t)}</span>`;
+  return `<span class="src${stale ? ' stale' : ''}">${label} · ${stale ? 'senast' : '<span class="upd">uppdaterad </span>'}${stale ? ' ' : ''}${hhmm(t)}</span>`;
 }
 
 // ---------- Tibber ----------
@@ -651,7 +783,7 @@ function renderLive() {
   if (el) el.innerHTML = liveHtml();
   else renderPower();
   const tl = document.getElementById('todayline'); if (tl) tl.innerHTML = todayLineHtml();
-  if ($('#energy').open) renderEnergy();
+  const el2 = document.getElementById('elive'); if (el2) el2.innerHTML = liveHtml();
 }
 
 // ---------- SMHI ----------
@@ -693,7 +825,17 @@ async function loadWeather() {
       if (hours.length && p.t - hours[hours.length - 1].t < 2 * 3600000 - 60000) continue; // var annan timme
       hours.push({ t: p.t, temp: p.temp, sym: ok(p.sym) ? p.sym : 5 });
     }
-    S.weather = { temp: cur.temp, wind: ok(cur.wind) ? cur.wind : null, sym: ok(cur.sym) ? cur.sym : 5, days, hours };
+    const hours24 = ahead.slice(1).filter((p, i, a) => !i || p.t - a[i - 1].t >= 3600000 - 60000).slice(0, 24).map((p) => ({ t: p.t, temp: p.temp, sym: ok(p.sym) ? p.sym : 5, wind: ok(p.wind) ? p.wind : null }));
+    const week = [];
+    for (let i = 0; i < 8; i++) {
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() + i);
+      const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+      const ps = pts.filter((p) => p.t >= d0 && p.t < d1 && (i > 0 || p.t.getTime() >= now - 30 * 60000)); if (!ps.length) continue;
+      const noon = ps.reduce((a, p) => Math.abs(p.t.getHours() - 13) < Math.abs(a.t.getHours() - 13) ? p : a, ps[0]);
+      const winds = ps.map((p) => p.wind).filter(ok);
+      week.push({ label: i === 0 ? 'Idag' : i === 1 ? 'Imorgon' : d0.toLocaleDateString('sv-SE', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()), max: Math.max(...ps.map((p) => p.temp)), min: Math.min(...ps.map((p) => p.temp)), sym: ok(noon.sym) ? noon.sym : 5, wind: winds.length ? Math.max(...winds) : null });
+    }
+    S.weather = { temp: cur.temp, wind: ok(cur.wind) ? cur.wind : null, sym: ok(cur.sym) ? cur.sym : 5, days, hours, hours24, week };
     S.err.weather = null; S.updated.weather = new Date();
   } catch (e) { S.err.weather = 'net'; }
   renderWeather();
@@ -765,7 +907,8 @@ function sunTimes(date, lat, lng) {
 }
 
 // ---------- rendering: väder ----------
-function renderWeather() {
+function renderWeather() { renderWeather0(); refreshAux(); }
+function renderWeather0() {
   const el = $('#weather'), w = S.weather;
   const head = `<div class="card-head"><h2>Väder · ${esc(cfg.place || DEFAULTS.place)}</h2>${stamp('weather', 30, 'SMHI')}</div>`;
   const warns = warnHtml(S.warnings, 2);
@@ -774,18 +917,14 @@ function renderWeather() {
   const sun = sunTimes(new Date(), Number(cfg.lat || DEFAULTS.lat), Number(cfg.lon || DEFAULTS.lon));
   const dayLen = sun ? Math.round((sun.set - sun.rise) / 60000) : 0;
   const sunIcon = (up) => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B544" stroke-width="1.8" stroke-linecap="round"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7V3M${up ? '9.5 5.5 12 3l2.5 2.5' : '9.5 4.5 12 7l2.5-2.5'}"/></svg>`;
-  const showHours = S.wview !== 'days';
   el.innerHTML = head + warns + `
     <div class="wnow">${wIcon(w.sym, 56)}
       <div><div class="big">${deg(w.temp)}</div>
       <div class="sub" style="margin-top:4px">${esc(WSYMB[Math.round(w.sym)] || '')}${w.wind != null ? ' · vind\u00a0' + num(Math.round(w.wind), 0) + '\u00a0m/s' : ''}</div></div>
-      <div class="wtabs" role="group" aria-label="Prognos"><button type="button" data-act="wview" data-v="hours" aria-pressed="${showHours}">Timmar</button><button type="button" data-act="wview" data-v="days" aria-pressed="${!showHours}">Dagar</button></div>
     </div>
     ${sun ? `<div class="wsun"><span>${sunIcon(true)}${hhmm(sun.rise)}</span><span>${sunIcon(false)}${hhmm(sun.set)}</span><span class="dlen">${Math.floor(dayLen / 60)} h ${dayLen % 60} min dagsljus</span></div>` : ''}
     <div style="border-top:1px solid var(--line);padding-top:12px">
-      ${showHours
-        ? `<div class="hrs">${(w.hours || []).map((h) => `<div><span>${String(h.t.getHours()).padStart(2, '0')}</span>${wIcon(h.sym, 24)}<b>${deg(h.temp)}</b></div>`).join('')}</div>`
-        : `<div class="fc" style="border-top:0;padding-top:0">${w.days.map((d) => `<div><span>${esc(d.label)}</span>${wIcon(d.sym, 26)}<b>${deg(d.max)} / ${deg(d.min)}</b></div>`).join('')}</div>`}
+      <button type="button" class="hrs" data-act="view" data-v="weather" aria-label="Visa hela prognosen" style="width:100%">${(w.hours || []).map((h) => `<div><span>${String(h.t.getHours()).padStart(2, '0')}</span>${wIcon(h.sym, 24)}<b>${deg(h.temp)}</b></div>`).join('')}</button>
     </div>`;
   renderIdle();
 }
@@ -819,7 +958,8 @@ function renderIdle() {
     <div class="ihint">Tryck var som helst för att visa dashboarden</div>`;
 }
 function goIdle() {
-  if (document.querySelector('dialog[open]')) return; // inte mitt i inställningar eller energivyn
+  if (document.querySelector('dialog[open]')) return; // inte mitt i inställningarna
+  if (S.view !== 'home') setView('home'); // vakna alltid till startvyn
   const el = $('#idle'); el.hidden = false; renderIdle();
 }
 function wake() {
@@ -916,7 +1056,7 @@ function renderBest() {
       <div class="bname"><b>${esc(x.name)}</b><small>${esc(meta(x))}</small></div>
       <div class="bwhen">${x.none ? `<small>${r.hasTomorrow ? 'Ingen tid passar' : 'Väntar på morgondagens priser'}</small>` : `<small>${day(x)}</small><b>${when(x)}</b><small>${price(x)}</small>`}</div>
     </div>`).join('')}</div>
-    ${!r.hasTomorrow && anyPartial ? '<p class="hint">Morgondagens priser kommer runt kl 13, då kan förslagen ändras.</p>' : ''}`;
+    ${!r.hasTomorrow && anyPartial ? '<p class="hint" style="font-size:12px">Kan ändras när morgondagens priser kommer kl 13.</p>' : ''}`;
 }
 
 function topUsers(n) {
@@ -936,7 +1076,8 @@ function todayLineHtml() {
   const cmpY = pr == null ? '' : pr === 0 ? ' · <span style="color:var(--muted)">som igår</span>' : ` · <span style="color:${pr < 0 ? 'var(--cheap)' : 'var(--dear)'}">${pr < 0 ? num(-pr, 0) + ' % mindre' : num(pr, 0) + ' % mer'} än igår</span>`;
   return `<span style="color:var(--muted)">Idag </span>${u ? num(u.kwh) + ' kWh · ca ' + num(Math.round(u.cost), 0) + ' kr' + cmpY : 'Ingen förbrukningsdata än'}`;
 }
-function renderPower() {
+function renderPower() { renderPower0(); refreshAux(); }
+function renderPower0() {
   renderBest();
   const el = $('#power'), p = S.prices;
   const head = `<div class="card-head"><h2>Elpris</h2>${useTibber() ? stamp('tibber', 15, 'Tibber') : '<span class="src">Tibber · exempeldata</span>'}</div>`;
@@ -1038,8 +1179,7 @@ function renderEnergy() {
   const users = topUsers(8);
   const L = S.live;
   $('#ebody').innerHTML = `
-    <div class="ehead"><h3>Energi</h3><button type="button" class="obtn" data-act="energyclose" aria-label="Stäng">✕</button></div>
-    ${L.state !== 'off' ? `<div class="live">${liveHtml()}</div>` : ''}
+    ${L.state !== 'off' ? `<div class="live" id="elive">${liveHtml()}</div>` : ''}
     <div class="egrid">
       <div class="esec">
         <h4>Förbrukning per timme idag</h4>
@@ -1176,7 +1316,8 @@ function devState0(d) {
   }
   return '';
 }
-function renderControl() {
+function renderControl() { renderControl0(); refreshAux(); }
+function renderControl0() {
   const tu = document.getElementById('topuse'); if (tu) tu.innerHTML = topUseHtml();
   renderVacuum();
   const demo = !useHomey();
@@ -1266,6 +1407,292 @@ function devRow(d) {
   return `<div class="dev"><div class="ibtn">${ICON.dot}</div><div class="meta"><b>${name}</b><small>${st}</small></div></div>`;
 }
 
+// ---------- vyer: sidomeny, flikrad och sidor ----------
+const NAVSVG = {
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  rooms: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  climate: '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 10v6"/>',
+  energy: '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  weather: '<path d="M6 19a4 4 0 0 1 .5-8A5 5 0 0 1 16 11.5 3.5 3.5 0 0 1 18 18.9H6"/>',
+  status: '<path d="M12 3 3 19h18Z"/><path d="M12 10v4M12 17v.01"/>'
+};
+const navIcon = (k, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAVSVG[k]}</svg>`;
+const PAGE_START = Date.now();
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+function priceNow() {
+  const p = S.prices; if (!p || !p.current) return null;
+  const t = (p.today || []).map((x) => x.total * 100);
+  const ore = Math.round(p.current.total * 100), avg = t.length ? t.reduce((a, b) => a + b, 0) / t.length : ore;
+  return { ore, avg, cls: ore < avg * 0.85 ? 'cheap' : ore > avg * 1.2 ? 'dear' : 'normal' };
+}
+const litLights = () => Object.values(S.devices).filter((d) => isLight(d) && isOn(d));
+const runningAppliances = () => Object.values(S.devices).filter((d) => isAppliance(d) && isOn(d) && (powerOf(d) || 0) >= 5);
+const climateZones = () => zoneList().map((r) => ({ ...r, cl: roomClimate(r.devs), co2: avgCap(r.devs, 'measure_co2'), pm: avgCap(r.devs, 'measure_pm25') }))
+  .filter((r) => r.cl.t != null || r.cl.h != null || r.co2 != null);
+function avgCap(devs, c) {
+  const v = devs.filter((d) => d.available !== false).map((d) => val(d, c)).filter((x) => typeof x === 'number');
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+const humLevel = (h) => h < 25 ? 'dry' : h > 70 ? 'wet' : h > 60 ? 'high' : 'ok';
+const HUMTXT = { dry: 'Torr luft', ok: 'Normal', high: 'Hög', wet: 'Mycket fuktigt' };
+const deg1 = (t) => num(Math.round(t * 10) / 10) + '°';
+
+// --- klimathistorik (för trendpilar och kurvor), sparas i webbläsaren ett dygn ---
+let climHist = store.get('climHist', {});
+function sampleClimate() {
+  const now = Date.now(); let changed = false;
+  zoneList().forEach((r) => {
+    const cl = roomClimate(r.devs); if (cl.t == null) return;
+    const a = climHist[r.zone.id] || (climHist[r.zone.id] = []);
+    const last = a[a.length - 1];
+    if (!last || now - last[0] >= 5 * 60000) { a.push([now, Math.round(cl.t * 10) / 10, cl.h == null ? null : Math.round(cl.h)]); changed = true; }
+  });
+  if (!changed) return;
+  Object.keys(climHist).forEach((k) => { climHist[k] = climHist[k].filter((x) => now - x[0] < 24 * 3600000); if (!climHist[k].length) delete climHist[k]; });
+  if (useHomey()) store.set('climHist', climHist);
+}
+function histAt(zid, minsAgo) { // värdet som låg närmast "för X minuter sedan", om det finns
+  const a = climHist[zid] || [], target = Date.now() - minsAgo * 60000;
+  let best = null;
+  a.forEach((x) => { if (x[0] <= target + 5 * 60000 && (!best || Math.abs(x[0] - target) < Math.abs(best[0] - target))) best = x; });
+  return best && Math.abs(best[0] - target) <= 20 * 60000 ? best : null;
+}
+function trendText(zid, t) {
+  const old = histAt(zid, 60); if (!old || t == null) return (climHist[zid] || []).length ? 'samlar historik…' : '';
+  const d = t - old[1];
+  if (Math.abs(d) < 0.2) return '→ stabil';
+  return (d > 0 ? '↑ ' : '↓ ') + num(Math.abs(Math.round(d * 10) / 10)) + '° senaste timmen';
+}
+function windowOpen(zid, t) { // snabbt temperaturfall: minst 1,5° på en halvtimme
+  const old = histAt(zid, 30);
+  return old && t != null && old[1] - t >= 1.5 ? old[1] - t : null;
+}
+function sparkSvg(zid) {
+  const a = (climHist[zid] || []).filter((x) => typeof x[1] === 'number');
+  if (a.length < 3) return '';
+  const t0 = Date.now() - 24 * 3600000, vs = a.map((x) => x[1]);
+  let lo = Math.min(...vs), hi = Math.max(...vs); if (hi - lo < 1) { const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
+  const pts = a.map((x) => `${Math.round((x[0] - t0) / (24 * 3600000) * 1000) / 10},${Math.round((1 - (x[1] - lo) / (hi - lo)) * 300) / 10 + 3}`).join(' ');
+  return `<svg class="spk" viewBox="0 0 100 36" preserveAspectRatio="none" role="img" aria-label="Temperatur senaste dygnet, ${num(lo)}–${num(hi)}°"><polyline points="${pts}" fill="none" stroke="#F0A36A" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// --- saker att hålla koll på (statusvyn) ---
+const ALARMS = { alarm_water: 'Vattenläcka', alarm_smoke: 'Rök', alarm_fire: 'Brand', alarm_co: 'Kolmonoxid', alarm_heat: 'Hög värme', alarm_tamper: 'Sabotage', alarm_stuck: 'Har fastnat', alarm_problem: 'Rapporterar ett problem' };
+function statusIssues() {
+  const out = [], zn = (d) => (S.zones[d.zone] || {}).name || '';
+  if (useHomey() && S.err.homey) out.push({ lvl: 'err', t: 'Ingen kontakt med Homey', s: (S.err.homey === 'auth' ? 'Homey godkänner inte API-nyckeln.' : 'Är plattan på hemma-wifi?') + (S.updated.homey ? ' Senast kontakt ' + hhmm(S.updated.homey) + '.' : '') });
+  if (useTibber() && S.err.tibber) out.push({ lvl: 'warn', t: 'Ingen kontakt med Tibber', s: S.updated.tibber ? 'Visar priser från ' + hhmm(S.updated.tibber) + '.' : 'Försöker igen om en stund.' });
+  if (S.err.weather) out.push({ lvl: 'warn', t: 'Ingen kontakt med SMHI', s: 'Vädret uppdateras inte just nu.' });
+  if (S.live.state !== 'off' && !liveFresh() && Date.now() - PAGE_START > 3 * 60000) out.push({ lvl: 'warn', t: 'Pulse skickar ingen data', s: S.live.at ? 'Senaste värdet kom ' + hhmm(S.live.at) + '.' : 'Ingen data sedan sidan laddades.' });
+  Object.values(S.devices).forEach((d) => {
+    if (isHouseMeter(d)) return;
+    const where = zn(d);
+    if (d.available === false) { out.push({ lvl: 'warn', t: d.name + ' svarar inte', s: (where ? where + ' · ' : '') + 'Homey har tappat kontakten med enheten.' }); return; }
+    Object.keys(ALARMS).forEach((a) => { if (val(d, a) === true) out.push({ lvl: 'err', t: d.name + ': ' + ALARMS[a], s: where }); });
+    const b = val(d, 'measure_battery');
+    if (typeof b === 'number' && b <= 20) out.push({ lvl: b <= 10 ? 'err' : 'warn', t: d.name + ': batteri ' + Math.round(b) + ' %', s: (where ? where + ' · ' : '') + 'Dags att byta eller ladda.' });
+    else if (val(d, 'alarm_battery') === true && !isVacuum(d)) out.push({ lvl: 'warn', t: d.name + ': låg batterinivå', s: where });
+    const m = val(d, 'measure_power');
+    if (isLight(d) && isOn(d) && typeof m === 'number' && m < 0.5) out.push({ lvl: 'warn', t: d.name + ' är på men drar ingen ström', s: (where ? where + ' · ' : '') + 'Kolla lamporna eller strömbrytaren.' });
+  });
+  return out;
+}
+
+function navItems() {
+  const pn = priceNow(), w = S.weather, issues = statusIssues(), zones = zoneList(), cz = climateZones();
+  const lit = litLights().length;
+  const inT = cz.filter((r) => r.cl.t != null);
+  const inAvg = inT.length ? inT.reduce((a, r) => a + r.cl.t, 0) / inT.length : null;
+  const roomsLit = zones.filter((r) => r.devs.some((d) => isLight(d) && isOn(d))).length;
+  return [
+    { id: 'home', label: 'Hem', sub: lit ? plural(lit, 'lampa tänd', 'lampor tända') : 'Allt släckt' },
+    { id: 'rooms', label: 'Rum', sub: plural(zones.length, 'rum', 'rum') + (roomsLit ? ' · ' + roomsLit + ' tända' : ''), hide: !zones.length },
+    { id: 'climate', label: 'Klimat', sub: [inAvg != null ? deg1(inAvg) + ' inne' : '', w ? num(Math.round(w.temp), 0) + '° ute' : ''].filter(Boolean).join(' · '), hide: !cz.length },
+    { id: 'energy', label: 'Energi', sub: pn ? pn.ore + ' öre · ' + (pn.cls === 'cheap' ? 'billigt nu' : pn.cls === 'dear' ? 'dyrt nu' : 'normalt pris') : 'Elpris och förbrukning' },
+    { id: 'weather', label: 'Väder', sub: S.warnings.length ? (S.warnings[0].levelText || '') + ' varning' : w ? (WSYMB[Math.round(w.sym)] || '') + ' · ' + num(Math.round(w.temp), 0) + '°' : 'SMHI', alert: !!S.warnings.length },
+    { id: 'status', label: 'Status', sub: issues.length ? plural(issues.length, 'sak att kolla', 'saker att kolla') : 'Allt fungerar', alert: !!issues.length }
+  ].filter((x) => !x.hide);
+}
+function renderNav() {
+  const items = navItems();
+  if (!items.some((x) => x.id === S.view)) { S.view = 'home'; showView(); }
+  const cur = (id) => id === S.view ? 'aria-current="page"' : '';
+  $('#navitems').innerHTML = items.map((x) => `<button type="button" class="nitem" data-act="view" data-v="${x.id}" ${cur(x.id)}><span class="ni">${navIcon(x.id)}</span><span><b>${esc(x.label)}</b><small class="${x.alert ? 'alert' : ''}">${esc(x.sub)}</small></span></button>`).join('');
+  $('#tabbar').innerHTML = items.map((x) => `<button type="button" data-act="view" data-v="${x.id}" ${cur(x.id)} aria-label="${esc(x.label)}${x.alert ? ', ' + esc(x.sub) : ''}">${navIcon(x.id, 22)}<span>${esc(x.label)}</span>${x.alert ? '<i class="pip"></i>' : ''}</button>`).join('');
+  const w = S.weather;
+  $('#swx').innerHTML = w ? `${wIcon(w.sym, 18)}<span>${num(Math.round(w.temp), 0)}° · ${esc(WSYMB[Math.round(w.sym)] || '')}</span>` : '';
+}
+const VIEW_TITLE = { home: 'Hem', rooms: 'Rum', climate: 'Klimat', energy: 'Energi', weather: 'Väder', status: 'Status' };
+function renderHeader() {
+  $('#vtitle').textContent = VIEW_TITLE[S.view];
+  const issues = statusIssues(), pn = priceNow();
+  let sum = '';
+  if (S.view === 'home') {
+    const lit = litLights().length, run = runningAppliances();
+    sum = [issues.length ? `<span class="alert">${plural(issues.length, 'sak', 'saker')} att kolla</span>` : '<span class="ok">Allt lugnt</span>',
+      lit ? plural(lit, 'lampa tänd', 'lampor tända') : 'allt släckt',
+      run.length ? esc(run.map((d) => d.name.toLowerCase()).join(' och ')) + ' går' : '',
+      pn ? (pn.cls === 'cheap' ? 'billig el just nu' : pn.cls === 'dear' ? 'dyr el just nu' : '') : ''].filter(Boolean).join(' · ');
+  } else if (S.view === 'rooms') {
+    const z = zoneList(); sum = plural(z.length, 'rum', 'rum') + ' · ' + plural(litLights().length, 'lampa tänd', 'lampor tända');
+  } else if (S.view === 'climate') {
+    const cz = climateZones(); sum = plural(cz.length, 'rum med sensorer', 'rum med sensorer');
+    const att = climateAttention(cz).length; if (att) sum += ` · <span class="alert">${plural(att, 'sak', 'saker')} att hålla koll på</span>`;
+  } else if (S.view === 'energy') {
+    const u = todayUsage();
+    sum = [pn ? pn.ore + ' öre/kWh just nu' : '', u ? 'idag ' + num(u.kwh) + ' kWh · ca ' + num(Math.round(u.cost), 0) + ' kr' : ''].filter(Boolean).join(' · ');
+  } else if (S.view === 'weather') {
+    sum = esc(cfg.place || DEFAULTS.place) + ' · SMHI' + (S.updated.weather ? ' · uppdaterad ' + hhmm(S.updated.weather) : '');
+  } else if (S.view === 'status') {
+    sum = issues.length ? `<span class="alert">${plural(issues.length, 'sak', 'saker')} att kolla</span>` : '<span class="ok">Allt fungerar</span>';
+  }
+  $('#vsum').innerHTML = sum;
+}
+function showView() {
+  $('#v-home').hidden = S.view !== 'home';
+  ['rooms', 'climate', 'energy', 'weather', 'status'].forEach((v) => { $('#v-' + v).hidden = S.view !== v; });
+}
+function setView(v) {
+  if (!VIEW_TITLE[v]) v = 'home';
+  S.view = v; S.room = null;
+  showView(); renderView(); renderNav(); renderHeader();
+  const el = S.view === 'home' ? null : $('#v-' + v); if (el) el.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+function renderView() {
+  ({ rooms: renderRoomsView, climate: renderClimateView, energy: renderEnergy, weather: renderWeatherView, status: renderStatusView }[S.view] || (() => {}))();
+}
+let auxBusy = false;
+function refreshAux() {
+  if (auxBusy || !document.getElementById('navitems')) return;
+  auxBusy = true;
+  try { renderNav(); renderHeader(); if (S.view !== 'home') renderView(); } finally { auxBusy = false; }
+}
+
+// --- Rum ---
+function renderRoomsView() {
+  const el = $('#v-rooms'), rooms = zoneList();
+  if (!rooms.length) { el.innerHTML = '<p class="empty">Inga rum från Homey än.</p>'; return; }
+  el.innerHTML = `<div class="rgrid">${rooms.map((r) => {
+    const vr = vacRoomFor(r.zone.name), cl = roomClimate(r.devs);
+    return `<div class="panel">
+      <div class="phead"><div style="flex:1;min-width:0"><div class="t">${esc(r.zone.name)}</div>${climateHtml(cl)}</div>
+        ${vr ? `<button type="button" class="ibtn" data-act="vacroom" data-id="${esc(vr.v.id)}" data-room="${esc(vr.id)}" data-zone="${esc(r.zone.id)}" aria-label="Dammsug ${esc(r.zone.name)}">${ICON.vac}</button>` : ''}
+        ${r.devs.some(isLight) ? `<button type="button" class="tbtn" data-act="roomoff" data-zone="${esc(r.zone.id)}">Släck</button>` : ''}</div>
+      ${r.devs.length ? r.devs.map(devRow).join('') : '<p class="empty">Robotdammsugaren känner till rummet, men det har inga andra enheter.</p>'}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// --- Klimat ---
+function climateAttention(cz) {
+  const out = [];
+  cz.forEach((r) => {
+    const n = esc(r.zone.name);
+    const drop = windowOpen(r.zone.id, r.cl.t);
+    if (drop) out.push(`<b>Fönster öppet i ${n}?</b> Temperaturen har sjunkit ${num(Math.round(drop * 10) / 10)}° på en halvtimme.`);
+    if (r.co2 != null && r.co2 > 1400) out.push(`<b>${n}:</b> koldioxiden är ${num(Math.round(r.co2), 0)} ppm. Vädra ordentligt.`);
+    else if (r.co2 != null && r.co2 >= 1000) out.push(`<b>${n}:</b> koldioxiden är ${num(Math.round(r.co2), 0)} ppm. Dags att vädra.`);
+    if (r.cl.h != null && r.cl.h > 70) out.push(`<b>${n}:</b> ${num(Math.round(r.cl.h), 0)} % luftfuktighet. Vädra eller låt fläkten gå tills det är under 60 %.`);
+    else if (r.cl.h != null && r.cl.h < 25) out.push(`<b>${n}:</b> torr luft, ${num(Math.round(r.cl.h), 0)} %.`);
+  });
+  return out;
+}
+function renderClimateView() {
+  const el = $('#v-climate'), cz = climateZones(), w = S.weather;
+  if (!cz.length) { el.innerHTML = '<p class="empty">Inga temperatur- eller fuktsensorer i Homey än.</p>'; return; }
+  const cards = cz.map((r) => {
+    const t = r.cl.t, h = r.cl.h, lvl = h != null ? humLevel(h) : null;
+    const src = r.devs.filter((d) => isClimate(d) || cap(d, 'measure_co2')).map((d) => d.name).join(', ');
+    let air = '';
+    if (r.co2 != null) {
+      const c = r.co2, cls = c > 1400 ? 'bad' : c >= 1000 ? 'mid' : '';
+      air += `<div class="air ${cls}"><span>CO₂ ${num(Math.round(c), 0)} ppm</span><span>${c > 1400 ? 'Dålig luft' : c >= 1000 ? 'Dags att vädra' : 'Bra luft'}</span></div>`;
+    }
+    if (r.pm != null) {
+      const v = r.pm, cls = v > 25 ? 'bad' : v > 10 ? 'mid' : '';
+      air += `<div class="air ${cls}"><span>PM2,5 ${num(Math.round(v), 0)} µg/m³</span><span>${v > 25 ? 'Höga halter' : v > 10 ? 'Måttligt' : 'Låga halter'}</span></div>`;
+    }
+    return `<div class="ccard">
+      <div class="top"><b>${esc(r.zone.name)}</b><small>${esc(src)}</small></div>
+      ${t != null ? `<div class="t"><span class="deg">${deg1(t)}</span><span class="tr">${esc(trendText(r.zone.id, t))}</span></div>${sparkSvg(r.zone.id)}` : ''}
+      ${h != null ? `<div class="hum lvl-${lvl}"><span>${ICON.drop}${num(Math.round(h), 0)} %</span><span>${HUMTXT[lvl]}</span></div>` : ''}
+      ${air}</div>`;
+  }).join('');
+  const withT = cz.filter((r) => r.cl.t != null).sort((a, b) => b.cl.t - a.cl.t);
+  const inAvg = withT.length ? withT.reduce((a, r) => a + r.cl.t, 0) / withT.length : null;
+  const att = climateAttention(cz);
+  const side = `<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    <section class="card"><h2>Inne och ute</h2>
+      <div style="display:flex;gap:22px;align-items:baseline">
+        ${inAvg != null ? `<div><div class="sub" style="font-size:12px">Inne, snitt</div><div class="big" style="font-size:34px">${deg1(inAvg)}</div></div>` : ''}
+        ${w ? `<div><div class="sub" style="font-size:12px">Ute</div><div class="big" style="font-size:34px">${num(Math.round(w.temp), 0)}°</div></div>` : ''}
+      </div>
+      ${w && w.week && w.week[0] ? `<div class="sub" style="font-size:13px">Idag ${num(Math.round(w.week[0].min), 0)}° till ${num(Math.round(w.week[0].max), 0)}° ute</div>` : ''}
+    </section>
+    ${withT.length >= 2 ? `<section class="card" style="gap:6px"><h2>Varmast och kallast</h2>
+      <div class="kv"><span>Varmast · ${esc(withT[0].zone.name)}</span><b style="font-weight:500;color:#F0A36A">${deg1(withT[0].cl.t)}</b></div>
+      <div class="kv"><span>Kallast · ${esc(withT[withT.length - 1].zone.name)}</span><b style="font-weight:500;color:#8FC1F0">${deg1(withT[withT.length - 1].cl.t)}</b></div></section>` : ''}
+    <section class="card" style="gap:4px"><h2>Att hålla koll på</h2>
+      ${att.length ? att.map((x) => `<div class="att">${x}</div>`).join('') : '<div class="att" style="color:var(--muted)">Inget att anmärka på just nu. Faller temperaturen snabbt i ett rum visas "Fönster öppet?" här.</div>'}
+    </section></div>`;
+  el.innerHTML = `<div class="vgrid"><div class="cgrid">${cards}</div>${side}</div>`;
+}
+
+// --- Väder ---
+function renderWeatherView() {
+  const el = $('#v-weather'), w = S.weather;
+  if (!w) { el.innerHTML = S.err.weather ? '<p class="err">Kunde inte hämta väder från SMHI just nu.</p>' : '<p class="empty">Hämtar väder…</p>'; return; }
+  const sun = sunTimes(new Date(), Number(cfg.lat || DEFAULTS.lat), Number(cfg.lon || DEFAULTS.lon));
+  const dayLen = sun ? Math.round((sun.set - sun.rise) / 60000) : 0;
+  const h24 = (w.hours24 || []).filter((_, i) => i % 2 === 0).map((h) => `<div><span>${String(h.t.getHours()).padStart(2, '0')}</span>${wIcon(h.sym, 22)}<b>${num(Math.round(h.temp), 0)}°</b>${h.wind != null ? `<span>${num(Math.round(h.wind), 0)} m/s</span>` : ''}</div>`).join('');
+  const week = w.week || [];
+  const lo = Math.min(...week.map((d) => d.min)), hi = Math.max(...week.map((d) => d.max)), span = Math.max(1, hi - lo);
+  const days = week.map((d) => `<div class="wday"><span>${esc(d.label)}</span>${wIcon(d.sym, 26)}<span class="d">${esc(WSYMB[Math.round(d.sym)] || '')}${d.wind != null ? ' · vind upp till ' + num(Math.round(d.wind), 0) + ' m/s' : ''}</span>
+    <div class="rng"><i style="left:${Math.round((d.min - lo) / span * 100)}%;right:${Math.round((hi - d.max) / span * 100)}%"></i></div>
+    <span style="text-align:right;white-space:nowrap"><b style="font-weight:500">${num(Math.round(d.max), 0)}°</b> <span style="color:var(--muted)">${num(Math.round(d.min), 0)}°</span></span></div>`).join('');
+  el.innerHTML = `${warnHtml(S.warnings, 6)}
+    <div class="vgrid">
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+        <section class="card"><h2>Kommande dygnet</h2><div class="h24wrap"><div class="h24">${h24}</div></div></section>
+        <section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Kommande dagar</h2>${days || '<p class="empty">Ingen prognos än.</p>'}</section>
+      </div>
+      <section class="card">
+        <h2>Just nu · ${esc(cfg.place || DEFAULTS.place)}</h2>
+        <div class="wnow">${wIcon(w.sym, 56)}<div><div class="big">${num(Math.round(w.temp), 0)}°</div><div class="sub" style="margin-top:4px">${esc(WSYMB[Math.round(w.sym)] || '')}</div></div></div>
+        ${w.wind != null ? `<div class="kv"><span>Vind</span><b style="font-weight:500">${num(Math.round(w.wind), 0)} m/s</b></div>` : ''}
+        ${sun ? `<div class="kv"><span>Soluppgång</span><b style="font-weight:500">${hhmm(sun.rise)}</b></div><div class="kv"><span>Solnedgång</span><b style="font-weight:500">${hhmm(sun.set)}</b></div><div class="kv"><span>Dagsljus</span><b style="font-weight:500">${Math.floor(dayLen / 60)} h ${dayLen % 60} min</b></div>` : ''}
+      </section>
+    </div>`;
+}
+
+// --- Status ---
+function renderStatusView() {
+  const el = $('#v-status'), issues = statusIssues();
+  const warnIco = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>';
+  const okIco = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FC3B0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  const src = (name, ok, txt) => `<div class="kv"><span>${name}</span><span style="color:${ok ? 'var(--muted)' : 'var(--dear)'};text-align:right">${txt}</span></div>`;
+  const sources = [
+    src('Homey', useHomey() ? !S.err.homey : true, useHomey() ? (S.err.homey ? 'Ingen kontakt' : 'OK' + (S.updated.homey ? ' · ' + hhmm(S.updated.homey) : '')) : 'Exempeldata'),
+    src('Tibber', useTibber() ? !S.err.tibber : true, useTibber() ? (S.err.tibber ? 'Ingen kontakt' : 'OK' + (S.updated.tibber ? ' · ' + hhmm(S.updated.tibber) : '')) : 'Exempeldata'),
+    S.live.state !== 'off' ? src('Tibber Pulse', liveFresh(), liveFresh() ? 'Skickar data' : S.live.at ? 'Tyst sedan ' + hhmm(S.live.at) : 'Väntar på data') : '',
+    src('SMHI', !S.err.weather, S.err.weather ? 'Ingen kontakt' : 'OK' + (S.updated.weather ? ' · ' + hhmm(S.updated.weather) : ''))
+  ].join('');
+  const bats = Object.values(S.devices).filter((d) => typeof val(d, 'measure_battery') === 'number').sort((a, b) => val(a, 'measure_battery') - val(b, 'measure_battery'));
+  const batRows = bats.map((d) => { const b = Math.round(val(d, 'measure_battery')), col = b <= 10 ? 'var(--dear)' : b <= 20 ? '#F5C46B' : 'var(--cheap)';
+    return `<div class="brow2"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}<small>${esc((S.zones[d.zone] || {}).name || '')}</small></span><div class="track"><i style="width:${b}%;background:${col}"></i></div><span style="text-align:right;font-variant-numeric:tabular-nums">${b} %</span></div>`; }).join('');
+  el.innerHTML = `<div class="vgrid">
+    <section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Att kolla</h2>
+      ${issues.length ? issues.map((x) => `<div class="issue ${x.lvl}"><span class="ico">${warnIco}</span><div><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</div></div>`).join('')
+        : `<div class="issue"><span class="ico">${okIco}</span><div><b>Allt fungerar</b><small>Alla enheter svarar, inga batterier är låga och alla tjänster har kontakt.</small></div></div>`}
+    </section>
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Kontakt</h2>${sources}</section>
+      ${bats.length ? `<section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Batterier</h2>${batRows}</section>` : ''}
+    </div></div>`;
+}
+
 // ---------- klick ----------
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-act]'); if (!b || b.disabled) return;
@@ -1303,8 +1730,8 @@ document.addEventListener('click', (ev) => {
     case 'vaclocate': if (d) { setCap(d.id, 'locate', true); toast(d.name + ' piper så du hittar den'); } break;
     case 'vacrooms': if (d) { setCap(d.id, 'button.refresh_rooms', true); toast('Hämtar rum från roboten…'); setTimeout(loadHomey, 5000); } break;
     case 'vacroom': if (d) { setCap(d.id, 'clean_room_pick', b.dataset.room); toast(d.name + ' dammsuger ' + (S.zones[b.dataset.zone || S.room] || {}).name); } break;
-    case 'energy': renderEnergy(); $('#energy').showModal(); break;
-    case 'energyclose': $('#energy').close(); break;
+    case 'energy': setView('energy'); break;
+    case 'view': setView(b.dataset.v); break;
     case 'closecfg': $('#settings').close(); break;
     case 'clearcfg': if (confirm('Rensa alla inställningar på den här enheten?')) { store.del('cfg'); location.reload(); } break;
   }
@@ -1376,7 +1803,7 @@ function start() {
     setInterval(() => { if (document.visibilityState === 'visible') loadHomey().then(updateMode); }, 5000);
     setInterval(loadFlows, 5 * 60 * 1000);
   }
-  setInterval(() => { renderPower(); renderWeather(); updateMode(); if ($('#energy').open) renderEnergy(); }, 60 * 1000); // flytta "nu"-markeringen och tidsstämplar
+  setInterval(() => { renderPower(); renderWeather(); updateMode(); }, 60 * 1000); // flytta "nu"-markeringen och tidsstämplar
   // Ladda om sidan varje natt kl 03 så att den håller sig pigg på väggen
   setInterval(() => { const d = new Date(); if (d.getHours() === 3 && d.getMinutes() === 0) location.reload(); }, 60 * 1000);
   keepAwake();

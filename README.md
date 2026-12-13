@@ -7,6 +7,19 @@ En sida för väggplatta eller mobil som visar väder (SMHI), elpris och förbru
 - API-nyckel och Tibber-token sparas bara i den enhetens webbläsare, aldrig i filerna.
 - Utan inställningar visas exempeldata, så du kan titta på sidan direkt.
 
+## Vyer
+
+På en platta finns en meny till vänster med klocka, datum och väder. Under varje val står läget just nu, t.ex. "27 öre · billigt nu" eller "1 sak att kolla". På mobilen ligger samma val i en rad längst ner.
+
+- **Hem:** startvyn med väder, elpris, stämningar och rum. Överst står en sammanfattning, t.ex. "Allt lugnt · 3 lampor tända · torktumlaren går".
+- **Rum:** alla rum med alla enheter, så du kan styra allt utan att öppna rum för rum.
+- **Klimat:** temperatur, luftfuktighet och, om sensorn mäter det, koldioxid (CO₂) och partiklar (PM2,5) per rum, med trend senaste timmen och en kurva för senaste dygnet. Visas bara om du har sådana sensorer.
+- **Energi:** förbrukning per timme idag, senaste veckan och vad som drar mest just nu.
+- **Väder:** SMHI:s varningar, prognos för kommande dygnet och veckan, vind och sol.
+- **Status:** enheter som inte svarar, låga batterier, larm (t.ex. vattenläcka eller rök), lampor som är på men inte drar någon ström, och om kontakten med Homey, Tibber, Pulse och SMHI fungerar.
+
+En vy visas bara om det finns något att visa i den. När skärmen gått i vila vaknar den alltid till Hem.
+
 Filer: `index.html` (själva sidan), `manifest.webmanifest` och ikonerna (för "Lägg till på hemskärmen").
 
 ---
@@ -77,7 +90,7 @@ Knappar utan ett matchande Flow är gråa, och sidan talar om vilka som saknas. 
 
 ## Väder
 
-Väderkortet visar vädret nu, soluppgång och solnedgång, och en prognos per timme eller per dag (välj med knapparna). Har SMHI utfärdat en varning som gäller din plats, till exempel för snöfall, halka eller vind, syns den överst på kortet och i vilovyn. Bara varningar för de närmaste två dygnen visas.
+Väderkortet visar vädret nu, soluppgång och solnedgång och en prognos för de närmaste timmarna. Tryck på prognosen för att öppna vyn Väder med hela dygnet och veckan. Har SMHI utfärdat en varning som gäller din plats, till exempel för snöfall, halka eller vind, syns den överst på kortet och i vilovyn. Bara varningar för de närmaste två dygnen visas.
 
 ## Vila- och nattläge
 
@@ -88,13 +101,20 @@ När ingen har rört skärmen på några minuter byter sidan till en lugn vy med
 - **Bästa tid att köra** visar när det är billigast att köra det du lagt in under kugghjulet, inom de tider du angett, och vad en körning kostar jämfört med att köra nu.
   - Förbrukning per körning hittar du på energimärkningen (kWh per 100 körningar delat med 100), i bruksanvisningens programtabell, genom att titta på timförbrukningen i Tibber-appen när maskinen gått, eller med ett smart uttag med energimätning.
 - **Elkortet** visar elpriset, effekten just nu (med Pulse) och förbrukningen idag jämfört med samma tid igår.
-- **Tryck på raden "Idag …"** längst ner på elkortet för att öppna energivyn: förbrukning per timme idag färgad efter om timmen var billig eller dyr, de senaste sju dagarna. Där syns också vilka enheter som drar mest just nu.
+- **Tryck på raden "Idag …"** längst ner på elkortet, eller välj Energi i menyn, för att öppna energivyn: förbrukning per timme idag färgad efter om timmen var billig eller dyr, de senaste sju dagarna. Där syns också vilka enheter som drar mest just nu.
 - **Rumsrutorna** visar hur många watt rummet drar just nu.
 - Effekten per enhet och rum är antingen uppmätt (smarta uttag, termostater) eller Homeys egen uppskattning för lampor, samma siffror som i Energi-fliken i Homey-appen. Uppskattningen går att justera per enhet i Homey under enhetens energiinställningar.
 
 ## Temperatur och luftfuktighet
 
 Temperatur- och fuktsensorer (t.ex. IKEA TIMMERFLOTTE) som ligger i ett rum i Homey visas direkt på rummets ruta, t.ex. "20,6° · 35 %". Har rummet flera sensorer visas medelvärdet. Bara riktiga sensorer och termostater räknas, inte lampor och uttag som rapporterar sin egen inre temperatur. Namnet på sensorn spelar ingen roll, det är rummet som avgör.
+
+Vyn **Klimat** visar mer: trendpil för senaste timmen, kurva för senaste dygnet, varmaste och kallaste rummet, inne jämfört med ute, och en lista med sådant att hålla koll på:
+- **Luftfuktighet:** under 25 % är torrt, 25–60 % normalt, över 60 % högt och över 70 % mycket fuktigt.
+- **Koldioxid (CO₂):** under 1 000 ppm är bra, 1 000–1 400 ppm betyder dags att vädra och över 1 400 ppm är dålig luft.
+- **Fönster öppet?** visas om temperaturen i ett rum sjunker minst 1,5° på en halvtimme.
+
+Historiken sparas i plattans webbläsare ett dygn bakåt. Trender och kurvor dyker därför upp först en stund efter att sidan börjat användas på en ny enhet.
 
 ## Uttag
 
