@@ -277,8 +277,14 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 .issue.err .ico{background:#3a1f16;color:#F7B49A} .issue.warn .ico{background:#3a2e14;color:#F5D58A}
 .issue b{display:block;font-size:15px;font-weight:500}
 .issue small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-.brow2{display:grid;grid-template-columns:minmax(0,1fr) 56px 44px;align-items:center;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.brow2{display:grid;grid-template-columns:minmax(0,1fr) 56px 52px;align-items:center;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .brow2:first-of-type{border-top:0}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.crow b{font-size:14px;font-weight:500}
+.crow small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.crow .cnt{flex:none;font-size:13px;color:var(--muted);white-space:nowrap}
+.crow .cnt.bad{color:var(--dear);font-weight:600}
+.ptag{display:inline-block;margin-left:8px;font-size:11px;color:var(--muted);border:1px solid var(--edge);border-radius:999px;padding:0 7px;line-height:17px;vertical-align:1px}
 .brow2 small{color:var(--muted);font-size:12px;margin-left:6px}
 .brow2 .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .brow2 .track i{display:block;height:100%;border-radius:4px}
@@ -605,7 +611,7 @@ async function loadHomey() {
   try {
     const [devices, zones] = await Promise.all([homey('/api/manager/devices/device'), homey('/api/manager/zones/zone')]);
     S.devices = devices || {}; S.zones = zones || {}; S.err.homey = null; S.updated.homey = new Date();
-    sampleClimate();
+    sampleClimate(); trackAvailability();
   } catch (e) { S.err.homey = e.message === 'auth' ? 'auth' : 'net'; }
   renderControl();
 }
@@ -1492,7 +1498,9 @@ function statusIssues() {
   Object.values(S.devices).forEach((d) => {
     if (isHouseMeter(d)) return;
     const where = zn(d);
-    if (d.available === false) { out.push({ lvl: 'warn', t: d.name + ' svarar inte', s: (where ? where + ' · ' : '') + 'Homey har tappat kontakten med enheten.' }); return; }
+    if (d.available === false) { out.push({ lvl: 'warn', t: d.name + ' svarar inte', s: (where ? where + ' · ' : '') + (d.unavailableMessage ? d.unavailableMessage : 'Homey har tappat kontakten med enheten.') }); return; }
+    const cs = typeof connStats === 'function' ? connStats(d.id) : null;
+    if (cs && cs.drops24 >= 3) out.push({ lvl: 'warn', t: d.name + ' tappar kontakten ofta', s: (where ? where + ' · ' : '') + cs.drops24 + ' avbrott senaste dygnet. Se Anslutning nedan.' });
     Object.keys(ALARMS).forEach((a) => { if (val(d, a) === true) out.push({ lvl: 'err', t: d.name + ': ' + ALARMS[a], s: where }); });
     const b = val(d, 'measure_battery');
     if (typeof b === 'number' && b <= 20) out.push({ lvl: b <= 10 ? 'err' : 'warn', t: d.name + ': batteri ' + Math.round(b) + ' %', s: (where ? where + ' · ' : '') + 'Dags att byta eller ladda.' });
@@ -1672,6 +1680,83 @@ function renderWeatherView() {
 }
 
 // --- Status ---
+// --- anslutningslogg: när enheter försvinner och kommer tillbaka (sparas i plattans webbläsare, 7 dagar) ---
+const CONN_DAYS = 7;
+let connLog = store.get('connLog', {});      // { id: { n: namn, z: rum, ev: [[tid, 0=borta | 1=tillbaka], …] } }
+let connState = store.get('connState', {});  // senast kända läge per enhet: true = tillgänglig
+let connSince = store.get('connSince', null);
+function trackAvailability() {
+  if (!useHomey() || S.err.homey) return; // utan kontakt med Homey vet vi inget om enheterna
+  const now = Date.now(); let changed = false;
+  if (!connSince) { connSince = now; store.set('connSince', connSince); }
+  Object.values(S.devices).forEach((d) => {
+    if (isHouseMeter(d)) return;
+    const up = d.available !== false, was = connState[d.id];
+    if (was === undefined) { connState[d.id] = up; changed = true; if (up) return; }
+    else if (was === up) return;
+    connState[d.id] = up; changed = true;
+    const e = connLog[d.id] || (connLog[d.id] = { ev: [] });
+    e.n = d.name; e.z = (S.zones[d.zone] || {}).name || '';
+    e.ev.push([now, up ? 1 : 0]);
+  });
+  if (!changed) return;
+  const cut = now - CONN_DAYS * 86400000;
+  Object.keys(connLog).forEach((id) => { const e = connLog[id]; e.ev = e.ev.filter((x) => x[0] >= cut).slice(-200); if (!e.ev.length) delete connLog[id]; });
+  store.set('connLog', connLog); store.set('connState', connState);
+}
+function connStats(id) {
+  const e = connLog[id]; if (!e) return null;
+  const now = Date.now(), cut = now - CONN_DAYS * 86400000;
+  let drops = 0, drops24 = 0, downMs = 0, lastDrop = null, downAt = null;
+  e.ev.forEach(([t, up]) => {
+    if (t < cut) return;
+    if (!up) { drops++; if (now - t < 86400000) drops24++; lastDrop = t; downAt = t; }
+    else if (downAt != null) { downMs += t - downAt; downAt = null; }
+  });
+  if (downAt != null) downMs += now - downAt;
+  return drops ? { drops, drops24, downMs, lastDrop, name: e.n, zone: e.z, down: downAt != null } : null;
+}
+const PROTO_RE = [[/matter|thread/i, 'Matter/Thread'], [/zigbee/i, 'Zigbee'], [/zwave|z-wave/i, 'Z-Wave'], [/infrared|\b433\b|rf433/i, 'Radio']];
+function protoOf(d) {
+  const s = [d.driverId, d.driverUri, d.ownerUri, (d.flags || []).join(' ')].filter(Boolean).join(' ');
+  for (const [re, n] of PROTO_RE) if (re.test(s)) return n;
+  return '';
+}
+function lastHeard(d) { // senaste gången Homey fick ett värde från enheten
+  let t = d.lastSeenAt ? Date.parse(d.lastSeenAt) : 0;
+  Object.values(d.capabilitiesObj || {}).forEach((c) => { const x = c && c.lastUpdated ? Date.parse(c.lastUpdated) : 0; if (x > t) t = x; });
+  return t || null;
+}
+const isReporter = (d) => d.class === 'sensor' || ['measure_temperature', 'measure_humidity', 'measure_co2', 'measure_battery'].some((c) => cap(d, c));
+function agoText(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 2) return 'nyss'; if (m < 60) return m + ' min sedan';
+  const h = Math.round(m / 60); if (h < 24) return h + ' h sedan';
+  return Math.round(h / 24) + ' d sedan';
+}
+function whenText(t) {
+  const d = new Date(t), now = new Date(), y = new Date(); y.setDate(now.getDate() - 1);
+  const day = d.toDateString() === now.toDateString() ? 'idag' : d.toDateString() === y.toDateString() ? 'igår' : d.toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' });
+  return day + ' ' + hhmm(d);
+}
+const durText = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+function connCardHtml() {
+  const rows = Object.keys(connLog).map((id) => ({ id, d: S.devices[id], st: connStats(id) })).filter((x) => x.st)
+    .sort((a, b) => b.st.drops - a.st.drops || b.st.lastDrop - a.st.lastDrop);
+  const silent = Object.values(S.devices).filter((d) => d.available !== false && isReporter(d) && !isHouseMeter(d))
+    .map((d) => ({ d, t: lastHeard(d) })).filter((x) => x.t && Date.now() - x.t > 3 * 3600000).sort((a, b) => a.t - b.t);
+  const tag = (d) => { const p = d ? protoOf(d) : ''; return p ? `<span class="ptag">${esc(p)}</span>` : ''; };
+  const since = connSince ? (Date.now() - connSince < CONN_DAYS * 86400000 ? 'sedan ' + whenText(connSince) : 'senaste ' + CONN_DAYS + ' dagarna') : '';
+  let body = '';
+  if (!useHomey()) body = '<div class="att" style="color:var(--muted)">Visas när dashboarden är kopplad till Homey.</div>';
+  else if (!rows.length) body = `<div class="att" style="color:var(--muted)">Ingen enhet har tappat kontakten ${esc(since)}.</div>`;
+  else body = rows.map(({ id, d, st }) => `<div class="crow"><div style="min-width:0"><b>${esc(d ? d.name : st.name)}</b>${tag(d)}
+      <small>${esc(d ? (S.zones[d.zone] || {}).name || '' : st.zone)}${st.down ? ' · <span style="color:var(--dear)">borta nu</span>' : ''} · senast ${esc(whenText(st.lastDrop))} · borta totalt ${esc(durText(st.downMs))}</small></div>
+      <span class="cnt ${st.drops >= 3 ? 'bad' : ''}">${st.drops} ${st.drops === 1 ? 'avbrott' : 'avbrott'}</span></div>`).join('');
+  const sil = silent.length ? `<h2 style="margin:12px 0 4px">Tysta sensorer</h2>` + silent.map(({ d, t }) => `<div class="crow"><div style="min-width:0"><b>${esc(d.name)}</b>${tag(d)}<small>${esc((S.zones[d.zone] || {}).name || '')}</small></div><span class="cnt">hörd ${esc(agoText(t))}</span></div>`).join('') : '';
+  return `<section class="card" style="gap:4px"><h2 style="margin-bottom:2px">Anslutning</h2>
+    <div class="sub" style="font-size:12px;margin-bottom:6px">Avbrott ${esc(since)}, räknat av plattan${since ? '' : ''}.</div>${body}${sil}</section>`;
+}
 function renderStatusView() {
   const el = $('#v-status'), issues = statusIssues();
   const warnIco = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>';
@@ -1685,12 +1770,13 @@ function renderStatusView() {
   ].join('');
   const bats = Object.values(S.devices).filter((d) => typeof val(d, 'measure_battery') === 'number').sort((a, b) => val(a, 'measure_battery') - val(b, 'measure_battery'));
   const batRows = bats.map((d) => { const b = Math.round(val(d, 'measure_battery')), col = b <= 10 ? 'var(--dear)' : b <= 20 ? '#F5C46B' : 'var(--cheap)';
-    return `<div class="brow2"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}<small>${esc((S.zones[d.zone] || {}).name || '')}</small></span><div class="track"><i style="width:${b}%;background:${col}"></i></div><span style="text-align:right;font-variant-numeric:tabular-nums">${b} %</span></div>`; }).join('');
-  el.innerHTML = `<div class="vgrid">
+    return `<div class="brow2"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}<small>${esc((S.zones[d.zone] || {}).name || '')}</small></span><div class="track"><i style="width:${b}%;background:${col}"></i></div><span style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">${b} %</span></div>`; }).join('');
+  el.innerHTML = `<div class="vgrid"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
     <section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Att kolla</h2>
       ${issues.length ? issues.map((x) => `<div class="issue ${x.lvl}"><span class="ico">${warnIco}</span><div><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</div></div>`).join('')
         : `<div class="issue"><span class="ico">${okIco}</span><div><b>Allt fungerar</b><small>Alla enheter svarar, inga batterier är låga och alla tjänster har kontakt.</small></div></div>`}
     </section>
+    ${connCardHtml()}</div>
     <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
       <section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Kontakt</h2>${sources}</section>
       ${bats.length ? `<section class="card" style="gap:4px"><h2 style="margin-bottom:6px">Batterier</h2>${batRows}</section>` : ''}

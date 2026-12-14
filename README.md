@@ -17,6 +17,9 @@ På en platta finns en meny till vänster med klocka, datum och väder. Under va
 - **Energi:** förbrukning per timme idag, senaste veckan och vad som drar mest just nu.
 - **Väder:** SMHI:s varningar, prognos för kommande dygnet och veckan, vind och sol.
 - **Status:** enheter som inte svarar, låga batterier, larm (t.ex. vattenläcka eller rök), lampor som är på men inte drar någon ström, och om kontakten med Homey, Tibber, Pulse och SMHI fungerar.
+  - **Anslutning:** plattan för en logg över när enheter tappar kontakten med Homey och kommer tillbaka, de senaste 7 dagarna. Du ser antal avbrott, när det senast hände och hur länge enheten var borta. Har en enhet tappat kontakten minst 3 gånger senaste dygnet hamnar den under "Att kolla". Loggen sparas i plattans webbläsare och räknas bara när plattan har kontakt med Homey, så den finns bara på den enhet där dashboarden står på.
+  - **Tysta sensorer:** sensorer som inte har skickat något värde på över 3 timmar, trots att Homey säger att de är anslutna.
+  - Protokoll (Zigbee, Matter/Thread, Z-Wave) visas när Homey avslöjar det. Riktig signalstyrka kan dashboarden inte läsa; den finns i Homeys utvecklarverktyg (Zigbee) och i UniFi (wifi).
 
 En vy visas bara om det finns något att visa i den. När skärmen gått i vila vaknar den alltid till Hem.
 
