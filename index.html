@@ -246,6 +246,9 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 .ccard .hum{display:flex;justify-content:space-between;gap:8px;font-size:13px}
 .ccard .hum span{display:inline-flex;align-items:center;gap:5px}
 .spk{width:100%;height:36px;display:block}
+.spk-wait{display:flex;align-items:center;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);box-sizing:border-box}
+.ccard .hum{margin-top:auto}
+.ccard .t .tr{white-space:nowrap}
 .lvl-ok{color:var(--text)} .lvl-dry{color:#8FC1F0} .lvl-high{color:#F5C46B} .lvl-wet{color:#F08A4B}
 .air{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:10px;row-gap:2px;font-size:12px;border-radius:10px;padding:7px 10px;border:1px solid var(--edge);background:var(--inset)}
 .air.mid{background:#3a2e14;border-color:#6b5a1c;color:#F5D58A}
@@ -1470,11 +1473,12 @@ function windowOpen(zid, t) { // snabbt temperaturfall: minst 1,5° på en halvt
 }
 function sparkSvg(zid) {
   const a = (climHist[zid] || []).filter((x) => typeof x[1] === 'number');
-  if (a.length < 3) return '';
-  const t0 = Date.now() - 24 * 3600000, vs = a.map((x) => x[1]);
+  // för lite historik ännu: tom yta av samma höjd, så att korten ser likadana ut
+  if (a.length < 4 || Date.now() - a[0][0] < 45 * 60000) return '<div class="spk spk-wait">Kurvan visas om en stund</div>';
+  const t0 = a[0][0], tspan = Math.max(1, Date.now() - t0), vs = a.map((x) => x[1]);
   let lo = Math.min(...vs), hi = Math.max(...vs); if (hi - lo < 1) { const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
-  const pts = a.map((x) => `${Math.round((x[0] - t0) / (24 * 3600000) * 1000) / 10},${Math.round((1 - (x[1] - lo) / (hi - lo)) * 300) / 10 + 3}`).join(' ');
-  return `<svg class="spk" viewBox="0 0 100 36" preserveAspectRatio="none" role="img" aria-label="Temperatur senaste dygnet, ${num(lo)}–${num(hi)}°"><polyline points="${pts}" fill="none" stroke="#F0A36A" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  const pts = a.map((x) => `${Math.round((x[0] - t0) / tspan * 1000) / 10},${Math.round((1 - (x[1] - lo) / (hi - lo)) * 300) / 10 + 3}`).join(' ');
+  return `<svg class="spk" viewBox="0 0 100 36" preserveAspectRatio="none" role="img" aria-label="Temperatur, senaste ${Math.round(tspan / 3600000) || 1} timmarna, ${num(lo)}–${num(hi)}°"><polyline points="${pts}" fill="none" stroke="#F0A36A" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // --- saker att hålla koll på (statusvyn) ---
