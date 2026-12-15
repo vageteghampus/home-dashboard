@@ -29,6 +29,14 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
 .date{font-size:16px;color:var(--muted)}
 .hleft{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
 .hright{display:flex;align-items:center;gap:8px}
+/* meddelanden från Flows (textvariabler som börjar med "Dashboard") */
+.msgs{order:4;flex-basis:100%;display:flex;flex-direction:column;gap:6px;min-width:0}
+.msg{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 4px 4px 14px;border-radius:12px;background:#2E2715;border:1px solid #6b5a1c;color:#F5D58A;font-size:14px;min-width:0}
+.msg span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+.msg button{flex:none;width:40px;height:40px;border-radius:10px;color:#F5D58A;font-size:18px}
+.msg button:hover{background:rgba(255,255,255,.06)}
+#idle .imsgs{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:18px}
+#idle .imsgs div{font-size:22px;color:#F5D58A;background:rgba(46,39,21,.85);border:1px solid #6b5a1c;border-radius:14px;padding:10px 18px;max-width:80vw;text-align:center}
 .chip{font-size:12px;color:var(--muted);border:1px solid var(--edge);border-radius:999px;padding:5px 10px;white-space:nowrap}
 .chip.warn{color:var(--dear);border-color:#5a3a26}
 .hbtn{height:44px;min-width:44px;padding:0 14px;white-space:nowrap;border-radius:12px;border:1px solid var(--edge);background:var(--card);display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
@@ -314,6 +322,9 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
   .side .nset{margin-top:auto;min-height:44px}
   .hleft,.hgear{display:none !important}
   .vhead{order:0;flex-basis:auto;flex:1}
+  .msgs{order:0;flex:0 1 auto;flex-basis:auto;max-width:50%;flex-direction:row}
+  .msgs .msg{flex:0 1 auto;min-width:0}
+  .msgs .msg span{-webkit-line-clamp:1}
   header{align-items:center}
   .vgrid{grid-template-columns:minmax(0,1fr) 280px}
 }
@@ -374,6 +385,7 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
       <div class="date js-date" id="date"></div>
     </div>
     <div class="vhead"><h1 id="vtitle">Hem</h1><div class="vsum" id="vsum"></div></div>
+    <div class="msgs" id="msgs" hidden aria-live="polite"></div>
     <div class="hright">
       <span class="chip" id="mode" hidden></span>
       <button class="hbtn" type="button" data-act="alloff">Släck allt</button>
@@ -566,6 +578,7 @@ function demoHomey() {
   [['z0', 20.1, 0.3], ['z1', 21.2, 0.8], ['z6', 23.0, 1.2], ['z4', 19.4, 0.5]].forEach(([z, t, a], k) => {
     climHist[z] = Array.from({ length: 96 }, (_, i) => [now - (95 - i) * 15 * 60000, Math.round((t + a * Math.sin(i / 12 + k) - a * Math.sin(95 / 12 + k)) * 10) / 10, 40]);
   });
+  S.msgs = [{ id: 'demo1', name: 'Dashboard tvätt', text: 'Tvätten är klar – töm maskinen' }];
   S.zones = zones; S.devices = devices;
   S.flows = list(cfg.moods).map((n, i) => ({ id: 'f' + i, name: n, kind: 'demo' }));
 }
@@ -606,15 +619,38 @@ async function homey(path, opts = {}) {
     const txt = await r.text(); return txt ? JSON.parse(txt) : null;
   } finally { clearTimeout(to); }
 }
+// Hur ofta Homey tillfrågas: var 15:e sekund när någon använder plattan, en gång i minuten i vila och
+// nattläge, inte alls när sidan inte syns. Efter ett tryck hämtas läget strax efteråt i stället.
+const POLL_ACTIVE = 15000, POLL_IDLE = 60000, ZONES_EVERY = 5 * 60000;
+let homeyBusy = null, homeyTimer = null, zonesAt = 0;
 async function loadHomey() {
   if (!useHomey()) return;
-  try {
-    const [devices, zones] = await Promise.all([homey('/api/manager/devices/device'), homey('/api/manager/zones/zone')]);
-    S.devices = devices || {}; S.zones = zones || {}; S.err.homey = null; S.updated.homey = new Date();
-    sampleClimate(); trackAvailability();
-  } catch (e) { S.err.homey = e.message === 'auth' ? 'auth' : 'net'; }
-  renderControl();
+  if (homeyBusy) return homeyBusy; // en hämtning i taget
+  homeyBusy = (async () => {
+    try {
+      const needZones = !zonesAt || Date.now() - zonesAt > ZONES_EVERY;
+      const [devices, zones] = await Promise.all([homey('/api/manager/devices/device'), needZones ? homey('/api/manager/zones/zone') : null]);
+      S.devices = devices || {}; if (zones) { S.zones = zones; zonesAt = Date.now(); }
+      S.err.homey = null; S.updated.homey = new Date();
+      sampleClimate(); trackAvailability();
+      await loadMessages();
+    } catch (e) { S.err.homey = e.message === 'auth' ? 'auth' : 'net'; }
+    renderControl();
+  })();
+  try { await homeyBusy; } finally { homeyBusy = null; scheduleHomey(); }
 }
+function pollDelay() {
+  if (document.visibilityState !== 'visible') return null;
+  const idle = document.getElementById('idle');
+  return idle && !idle.hidden ? POLL_IDLE : POLL_ACTIVE;
+}
+function scheduleHomey(ms) {
+  if (!useHomey()) return;
+  clearTimeout(homeyTimer);
+  const d = ms != null ? ms : pollDelay(); if (d == null) return;
+  homeyTimer = setTimeout(() => loadHomey().then(updateMode), d);
+}
+const refreshSoon = (ms = 1500) => scheduleHomey(ms); // hämta läget strax efter ett kommando
 async function loadFlows() {
   if (!useHomey()) return;
   const out = [];
@@ -644,12 +680,13 @@ async function setCap(id, c, value) {
       if (start) Object.assign(o.is_cleaning, { value: true }), Object.assign(o.dock, { value: false }), Object.assign(o.pause_clean, { value: false }), Object.assign(o.battery_charging_state, { value: 'discharging' });
       if (c === 'pause_clean') o.is_cleaning.value = false;
       if (c === 'cancel_and_dock') Object.assign(o.is_cleaning, { value: false }), Object.assign(o.pause_clean, { value: false }), Object.assign(o.dock, { value: true }), Object.assign(o.battery_charging_state, { value: 'charging' });
-    } else setTimeout(loadHomey, 2500); // hämta robotens nya läge strax efter kommandot
+    } else refreshSoon(2500); // hämta robotens nya läge strax efter kommandot
   }
   renderControl();
   if (!useHomey()) return;
   try {
     await homey(`/api/manager/devices/device/${encodeURIComponent(id)}/capability/${encodeURIComponent(c)}`, { method: 'PUT', body: JSON.stringify({ value }) });
+    if (!isVacuum(d)) refreshSoon(1500);
   } catch (e) {
     d.capabilitiesObj[c].value = prev; renderControl();
     toast('Kunde inte styra ' + d.name);
@@ -661,7 +698,7 @@ async function startMood(name) {
   S.moodNote = name + ' startad ' + hhmm(new Date());
   renderControl();
   if (f.kind === 'demo') return;
-  try { await homey(`/api/manager/flow/${f.kind}/${encodeURIComponent(f.id)}/trigger`, { method: 'POST', body: '{}' }); setTimeout(loadHomey, 1500); }
+  try { await homey(`/api/manager/flow/${f.kind}/${encodeURIComponent(f.id)}/trigger`, { method: 'POST', body: '{}' }); refreshSoon(1500); }
   catch (e) { S.lastMood = null; S.moodNote = ''; renderControl(); toast('Kunde inte starta ' + name); }
 }
 const findFlow = (name) => S.flows.find((f) => f.name && f.name.trim().toLowerCase() === name.toLowerCase() && f.enabled !== false);
@@ -938,6 +975,44 @@ function renderWeather0() {
   renderIdle();
 }
 
+
+// ---------- meddelanden från Flows ----------
+// Textvariabler i Homey vars namn börjar med "Dashboard" visas överst. Ett Flow sätter texten,
+// tom text döljer meddelandet. ✕ tömmer variabeln om nyckeln får ändra variabler, annars döljs det bara här.
+S.msgs = [];
+let varsDeniedAt = 0, msgDismissed = store.get('msgDismissed', {});
+const MSG_RE = /^dashboard/i;
+async function loadMessages() {
+  if (!useHomey()) return;
+  if (varsDeniedAt && Date.now() - varsDeniedAt < 30 * 60000) return; // nyckeln får inte läsa variabler: fråga igen om en halvtimme
+  try {
+    const vars = await homey('/api/manager/logic/variable');
+    varsDeniedAt = 0; S.varsDenied = false;
+    S.msgs = Object.values(vars || {}).filter((v) => v && v.type === 'string' && MSG_RE.test(v.name || '') && String(v.value || '').trim())
+      .map((v) => ({ id: v.id, name: v.name, text: String(v.value).trim() }));
+    const ids = new Set(S.msgs.map((m) => m.id)); let ch = false;
+    Object.keys(msgDismissed).forEach((k) => { if (!ids.has(k)) { delete msgDismissed[k]; ch = true; } });
+    if (ch) store.set('msgDismissed', msgDismissed);
+  } catch (e) {
+    if (e.message === 'auth') { varsDeniedAt = Date.now(); S.varsDenied = true; S.msgs = []; }
+  }
+  renderMsgs();
+}
+const visibleMsgs = () => S.msgs.filter((m) => msgDismissed[m.id] !== m.text);
+function renderMsgs() {
+  const el = document.getElementById('msgs'); if (!el) return;
+  const ms = visibleMsgs();
+  el.hidden = !ms.length;
+  el.innerHTML = ms.map((m) => `<div class="msg" role="status"><span data-act="msgshow" data-id="${esc(m.id)}" title="${esc(m.text)}">${esc(m.text)}</span><button type="button" data-act="msgclose" data-id="${esc(m.id)}" aria-label="Ta bort meddelandet">✕</button></div>`).join('');
+  renderIdle();
+}
+async function dismissMsg(id) {
+  const m = S.msgs.find((x) => x.id === id); if (!m) return;
+  msgDismissed[id] = m.text; store.set('msgDismissed', msgDismissed); renderMsgs();
+  if (!useHomey() || id.startsWith('demo')) return;
+  try { await homey('/api/manager/logic/variable/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify({ variable: { value: '' } }) }); } catch (e) { /* får inte ändra variabler: döljs bara på den här plattan */ }
+}
+
 // ---------- vila- och nattläge ----------
 let lastTouch = Date.now(), wakeGuardUntil = 0;
 const idleMinutes = () => { const n = Number(String(cfg.idleMin).replace(',', '.')); return isFinite(n) ? n : 3; };
@@ -964,6 +1039,7 @@ function renderIdle() {
     <div class="idate">${d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <div class="irow">${w ? `<div>${wIcon(w.sym, 40)}<span>${num(Math.round(w.temp), 0)}°</span></div>` : ''}${price}${vac}</div>
     ${warnHtml(S.warnings, 1)}
+    ${visibleMsgs().length ? `<div class="imsgs">${visibleMsgs().map((m) => `<div>${esc(m.text)}</div>`).join('')}</div>` : ''}
     <div class="ihint">Tryck var som helst för att visa dashboarden</div>`;
 }
 function goIdle() {
@@ -974,7 +1050,10 @@ function goIdle() {
 function wake() {
   lastTouch = Date.now();
   const el = $('#idle');
-  if (!el.hidden) { el.hidden = true; wakeGuardUntil = Date.now() + 700; S.room = null; renderControl(); }
+  if (!el.hidden) {
+    el.hidden = true; wakeGuardUntil = Date.now() + 700; S.room = null; renderControl();
+    if (!S.updated.homey || Date.now() - S.updated.homey > 10000) refreshSoon(0); else scheduleHomey(); // tillbaka till tätare hämtning
+  }
 }
 ['pointerdown', 'keydown', 'wheel'].forEach((ev) => document.addEventListener(ev, wake, { capture: true, passive: true }));
 document.addEventListener('mousemove', () => { if ($('#idle').hidden) lastTouch = Date.now(); }, { passive: true });
@@ -1766,7 +1845,8 @@ function renderStatusView() {
     src('Homey', useHomey() ? !S.err.homey : true, useHomey() ? (S.err.homey ? 'Ingen kontakt' : 'OK' + (S.updated.homey ? ' · ' + hhmm(S.updated.homey) : '')) : 'Exempeldata'),
     src('Tibber', useTibber() ? !S.err.tibber : true, useTibber() ? (S.err.tibber ? 'Ingen kontakt' : 'OK' + (S.updated.tibber ? ' · ' + hhmm(S.updated.tibber) : '')) : 'Exempeldata'),
     S.live.state !== 'off' ? src('Tibber Pulse', liveFresh(), liveFresh() ? 'Skickar data' : S.live.at ? 'Tyst sedan ' + hhmm(S.live.at) : 'Väntar på data') : '',
-    src('SMHI', !S.err.weather, S.err.weather ? 'Ingen kontakt' : 'OK' + (S.updated.weather ? ' · ' + hhmm(S.updated.weather) : ''))
+    src('SMHI', !S.err.weather, S.err.weather ? 'Ingen kontakt' : 'OK' + (S.updated.weather ? ' · ' + hhmm(S.updated.weather) : '')),
+    useHomey() ? src('Meddelanden', !S.varsDenied, S.varsDenied ? 'Nyckeln får inte läsa variabler' : S.msgs.length ? S.msgs.length + ' aktiva' : 'Inga just nu') : ''
   ].join('');
   const bats = Object.values(S.devices).filter((d) => typeof val(d, 'measure_battery') === 'number').sort((a, b) => val(a, 'measure_battery') - val(b, 'measure_battery'));
   const batRows = bats.map((d) => { const b = Math.round(val(d, 'measure_battery')), col = b <= 10 ? 'var(--dear)' : b <= 20 ? '#F5C46B' : 'var(--cheap)';
@@ -1818,10 +1898,12 @@ document.addEventListener('click', (ev) => {
     case 'vacpause': if (d) setCap(d.id, 'pause_clean', true); break;
     case 'vacdock': if (d) { setCap(d.id, 'cancel_and_dock', true); toast(d.name + ' åker hem'); } break;
     case 'vaclocate': if (d) { setCap(d.id, 'locate', true); toast(d.name + ' piper så du hittar den'); } break;
-    case 'vacrooms': if (d) { setCap(d.id, 'button.refresh_rooms', true); toast('Hämtar rum från roboten…'); setTimeout(loadHomey, 5000); } break;
+    case 'vacrooms': if (d) { setCap(d.id, 'button.refresh_rooms', true); toast('Hämtar rum från roboten…'); refreshSoon(5000); } break;
     case 'vacroom': if (d) { setCap(d.id, 'clean_room_pick', b.dataset.room); toast(d.name + ' dammsuger ' + (S.zones[b.dataset.zone || S.room] || {}).name); } break;
     case 'energy': setView('energy'); break;
     case 'view': setView(b.dataset.v); break;
+    case 'msgclose': dismissMsg(b.dataset.id); break;
+    case 'msgshow': { const m = S.msgs.find((x) => x.id === b.dataset.id); if (m) toast(m.text); break; }
     case 'closecfg': $('#settings').close(); break;
     case 'clearcfg': if (confirm('Rensa alla inställningar på den här enheten?')) { store.del('cfg'); location.reload(); } break;
   }
@@ -1875,7 +1957,7 @@ function updateMode() {
 }
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); loadHomey(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); refreshSoon(0); } else clearTimeout(homeyTimer); });
 
 function start() {
   tickClock(); setInterval(tickClock, 5000);
@@ -1884,13 +1966,13 @@ function start() {
     demoPrices();
     setInterval(() => { const L = S.live; L.power = Math.max(300, Math.round(L.power + (Math.random() - 0.5) * 300)); L.at = new Date(); L.hist.push({ t: Date.now(), p: L.power }); L.hist = L.hist.filter((x) => Date.now() - x.t < 30 * 60000); renderLive(); }, 4000);
   }
-  renderWeather(); renderPower(); renderControl(); updateMode();
+  renderWeather(); renderPower(); renderControl(); updateMode(); renderMsgs();
   loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
   loadWarnings(); setInterval(loadWarnings, 15 * 60 * 1000);
   if (useTibber()) { loadTibber(); setInterval(loadTibber, 15 * 60 * 1000); }
   if (useHomey()) {
     loadHomey().then(loadFlows);
-    setInterval(() => { if (document.visibilityState === 'visible') loadHomey().then(updateMode); }, 5000);
+    // loadHomey schemalägger själv nästa hämtning (se POLL_ACTIVE och POLL_IDLE)
     setInterval(loadFlows, 5 * 60 * 1000);
   }
   setInterval(() => { renderPower(); renderWeather(); updateMode(); }, 60 * 1000); // flytta "nu"-markeringen och tidsstämplar

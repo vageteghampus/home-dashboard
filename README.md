@@ -7,6 +7,18 @@ En sida för väggplatta eller mobil som visar väder (SMHI), elpris och förbru
 - API-nyckel och Tibber-token sparas bara i den enhetens webbläsare, aldrig i filerna.
 - Utan inställningar visas exempeldata, så du kan titta på sidan direkt.
 
+## Meddelanden från Flows
+
+Ett Flow i Homey kan visa ett meddelande överst på dashboarden, t.ex. "Tvätten är klar" eller "Ställ ut matavfall och plast ikväll". Meddelandet syns också på vilo- och nattskärmen, så du ser det när du går förbi.
+
+1. Skapa en **textvariabel** i Homey (Mer → Variabler) vars namn börjar med **Dashboard**, t.ex. "Dashboard tvätt". Du kan ha flera, en per sak.
+2. Låt ett Flow sätta variabeln till texten du vill visa (Logik-kortet "Ange värde för variabel").
+3. Sätt variabeln till tom text för att ta bort meddelandet, t.ex. när tvättmaskinen startar igen.
+
+Tryck ✕ för att ta bort ett meddelande. Om API-nyckeln får **ändra variabler** töms variabeln i Homey. Annars döljs meddelandet bara på den här plattan, tills Flowet skriver en ny text. Tryck på texten för att läsa ett långt meddelande i sin helhet.
+
+API-nyckeln behöver behörighet att **se variabler**. Saknas den står det under Status → Kontakt.
+
 ## Vyer
 
 På en platta finns en meny till vänster med klocka, datum och väder. Under varje val står läget just nu, t.ex. "27 öre · billigt nu" eller "1 sak att kolla". På mobilen ligger samma val i en rad längst ner.
@@ -145,7 +157,7 @@ Har du en robotdammsugare i Homey (t.ex. Roborock via appen **Roborock Cloud**) 
 
 ## Bra att veta
 
-- Enheterna uppdateras var 5:e sekund, elpriset var 15:e minut och vädret var 30:e minut. Väder- och elkortet visar när de senast uppdaterades; texten blir orange om det dröjt för länge. Tappar sidan kontakten med Homey syns det uppe till höger.
+- Enheterna uppdateras var 15:e sekund när någon använder plattan och en gång i minuten i vila och nattläge (inte alls när sidan inte syns), och direkt efter att du tryckt på något. Elpriset var 15:e minut och vädret var 30:e minut. Väder- och elkortet visar när de senast uppdaterades; texten blir orange om det dröjt för länge. Tappar sidan kontakten med Homey syns det uppe till höger.
 - Sidan håller skärmen vaken medan den är öppen och laddar om sig själv kl 03 varje natt.
 - På en väggplatta: använd en kioskwebbläsare (t.ex. Fully Kiosk Browser på Android) eller Guidad åtkomst på iPad.
 - Väderdata: SMHI, licens CC BY 4.0.
