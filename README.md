@@ -66,6 +66,8 @@ Ta också reda på Homeys IP-adress (finns i Homey-appen under Inställningar, e
 1. Logga in på developer.tibber.com med ditt Tibber-konto.
 2. Öppna **Access token** och kopiera din token.
 
+**Flera hem i samma Tibber-konto:** en token gäller hela kontot. Har kontot flera hem (t.ex. villa och fritidshus) visas inställningen **Tibber-hem** med hemmens adresser. Välj rätt hem där, annars används det första och en påminnelse visas under Energi och Status. Valet gäller priser, förbrukning och Pulse, och sparas per enhet, så en platta i varje hus kan använda samma token.
+
 Förbrukningen kräver att Tibber får mätvärden, t.ex. via Tibber Pulse. Annars står det "Ingen förbrukningsdata än".
 
 **Tibber Pulse:** har du en Pulse visas "Just nu 2,4 kW" med en kurva över den senaste halvtimmen. Tappar Pulsen kontakten står det "Pulse har ingen kontakt · senast 14:32" och sidan använder Tibbers timdata i stället (som ofta kommer med några timmars fördröjning). Sidan försöker koppla upp sig igen av sig själv, även när anslutningen ser öppen ut men har varit tyst i tre minuter.
@@ -140,6 +142,12 @@ Uttag som inte är lampor (t.ex. ett element) får en strömknapp. Maskiner som 
 Har du en robotdammsugare i Homey (t.ex. Roborock via appen **Roborock Cloud**) visas ett eget kort med status, batteri, senaste städningen och knapparna **Städa allt**, **Pausa**, **Åk hem** och **Hitta** (roboten piper). Har den fastnat eller fått problem syns det i rött.
 
 **Dammsug ett rum:** öppna ett rum på plattan och tryck **Dammsug**. Knappen visas när ett rum i robotens karta heter likadant som zonen i Homey, så döp rummen lika i Roborock-appen (t.ex. "Kök" på båda ställena). Står det "Hämta rum från roboten" på dammsugarkortet, tryck där först så att Homey läser in robotens rum. Rum som roboten känner till visas på plattan även om de saknar lampor, med en dammsugarknapp direkt på rutan.
+
+**Dammsug och moppa:** skapa två Flows i Homey (Advanced Flow eller vanliga), med exakt dessa namn:
+- **Robot: dammsug och moppa**, som med Roborock-appens kort "Ställ in städläge" väljer dammsugning och moppning.
+- **Robot: bara dammsug**, som väljer bara dammsugning.
+
+Då dyker knappen **Dammsug + moppa** upp i varje rum och under **Hela hemmet** i vyn Rum. Dashboarden startar först rätt Flow, väntar några sekunder och startar sedan städningen. Vanliga **Dammsug** kör Flowet "bara dammsug" först (om det finns), så att roboten inte råkar moppa för att moppläget låg kvar sedan sist. Moppen måste du sätta på själv. Finns Flowen inte fungerar allt som förut, utan moppknapp.
 
 ## Felsökning
 

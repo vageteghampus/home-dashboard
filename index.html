@@ -217,7 +217,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog form{padding:22px;display:flex;flex-direction:column;gap:14px}
 dialog h3{margin:0;font-size:20px}
 label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
-input,textarea{font:inherit;font-size:16px;resize:vertical;color:var(--text);background:var(--inset);border:1px solid var(--edge);border-radius:10px;padding:11px 12px;width:100%}
+input,textarea,select{font:inherit;font-size:16px;resize:vertical;color:var(--text);background:var(--inset);border:1px solid var(--edge);border-radius:10px;padding:11px 12px;width:100%}
 input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
@@ -239,6 +239,9 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 .vsum .ok{color:var(--cheap)} .vsum .alert{color:var(--dear)}
 .view{display:flex;flex-direction:column;gap:14px;min-width:0}
 .vgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.vrow{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
+.vrow .tbtn{display:inline-flex;align-items:center;gap:8px}
+.vrow .tbtn svg{width:18px;height:18px}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
 .rgrid .panel .clim{display:flex;gap:10px;font-size:13px;margin-top:2px}
 .rgrid .panel .clim span{display:inline-flex;align-items:center;gap:3px}
@@ -437,6 +440,9 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
     <label>Tibber-token
       <input name="tibber" type="password" autocomplete="off" spellcheck="false">
     </label>
+    <label id="thomeRow" hidden>Tibber-hem (kontot har flera)
+      <select name="tibberHome"><option value="">Första hemmet med elavtal</option></select>
+    </label>
     <div class="row2">
       <label>Latitud <input name="lat" inputmode="decimal" placeholder="62.3908"></label>
       <label>Longitud <input name="lon" inputmode="decimal" placeholder="17.3069"></label>
@@ -492,7 +498,7 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
 
-const DEFAULTS = { homey: '', homeyKey: '', tibber: '', lat: '62.3908', lon: '17.3069', place: 'Sundsvall', moods: 'Morgon, Kväll, Hemma, Borta', favorites: '', roomOrder: '', appliances: 'Diskmaskin: 2 h, 1 kWh, klar 07:00\nTvättmaskin: 2 h, 1 kWh, 07–22', idleMin: '3', night: '23–06' };
+const DEFAULTS = { homey: '', homeyKey: '', tibber: '', tibberHome: '', lat: '62.3908', lon: '17.3069', place: 'Sundsvall', moods: 'Morgon, Kväll, Hemma, Borta', favorites: '', roomOrder: '', appliances: 'Diskmaskin: 2 h, 1 kWh, klar 07:00\nTvättmaskin: 2 h, 1 kWh, 07–22', idleMin: '3', night: '23–06' };
 // Tomma fält i inställningarna betyder "använd standardvärdet"
 let cfg = Object.assign({}, DEFAULTS);
 Object.entries(store.get('cfg', {})).forEach(([k, v]) => { if (v !== '' && v != null) cfg[k] = v; });
@@ -580,7 +586,7 @@ function demoHomey() {
   });
   S.msgs = [{ id: 'demo1', name: 'Dashboard tvätt', text: 'Tvätten är klar – töm maskinen' }];
   S.zones = zones; S.devices = devices;
-  S.flows = list(cfg.moods).map((n, i) => ({ id: 'f' + i, name: n, kind: 'demo' }));
+  S.flows = list(cfg.moods).concat([MOP_FLOW, VAC_FLOW]).map((n, i) => ({ id: 'f' + i, name: n, kind: 'demo' }));
 }
 function demoPrices() {
   const t = [32,30,29,28,29,34,48,72,85,78,62,55,50,48,52,61,80,96,88,70,55,44,38,34];
@@ -709,6 +715,29 @@ async function startMood(name) {
 }
 const findFlow = (name) => S.flows.find((f) => f.name && f.name.trim().toLowerCase() === name.toLowerCase() && f.enabled !== false);
 
+// Robotdammsugare med mopp: två Flows i Homey ställer in läget, dashboarden väljer sedan rum som vanligt.
+// Finns inte Flowet "Robot: dammsug och moppa" visas ingen moppknapp, och allt fungerar som förut.
+const MOP_FLOW = 'Robot: dammsug och moppa', VAC_FLOW = 'Robot: bara dammsug';
+const hasMop = () => !!findFlow(MOP_FLOW);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function vacStart(d, room, zoneId, mop) {
+  const where = room ? (S.zones[zoneId] || {}).name || 'rummet' : 'hela hemmet';
+  const f = findFlow(mop ? MOP_FLOW : VAC_FLOW);
+  if (mop && !f) { toast('Skapa ett Flow som heter ”' + MOP_FLOW + '” i Homey'); return; }
+  toast(d.name + (mop ? ' dammsuger och moppar ' : ' dammsuger ') + where);
+  if (f && f.kind !== 'demo') {
+    try { await homey(`/api/manager/flow/${f.kind}/${encodeURIComponent(f.id)}/trigger`, { method: 'POST', body: '{}' }); }
+    catch (e) { toast('Kunde inte ställa in ' + (mop ? 'moppläget' : 'dammsugarläget')); return; }
+    await sleep(3000); // ge roboten tid att byta läge innan städningen startar
+  }
+  setCap(d.id, room ? 'clean_room_pick' : 'clean_full', room || true);
+}
+function vacRowHtml(vr, zoneId) {
+  if (!vr) return '';
+  const a = `data-id="${esc(vr.v.id)}" data-room="${esc(vr.id)}" data-zone="${esc(zoneId)}"`;
+  return `<div class="vrow"><button type="button" class="tbtn" data-act="vacroom" ${a}>${ICON.vac}Dammsug</button>${hasMop() ? `<button type="button" class="tbtn" data-act="vacroom" data-mop="1" ${a}>${ICON.vac}Dammsug + moppa</button>` : ''}</div>`;
+}
+
 // "Uppdaterad 23:45", orange om det är mer än 2,5 gånger så länge sedan som det borde vara
 function stamp(key, everyMin, label) {
   const t = S.updated[key];
@@ -718,6 +747,11 @@ function stamp(key, everyMin, label) {
 }
 
 // ---------- Tibber ----------
+function tibberHomeLabel(h) {
+  const a = h.address || {};
+  const addr = [a.address1, [a.postalCode, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return h.appNickname && addr ? h.appNickname + ' – ' + addr : (h.appNickname || addr || 'Hem ' + String(h.id).slice(0, 6));
+}
 // Priserna som de ser ut just nu. Räknas fram ur de hämtade listorna vid varje visning, så att
 // timskifte och midnatt slår igenom direkt och inte först när Tibber har svarat igen.
 function prices() {
@@ -731,14 +765,20 @@ function prices() {
 }
 async function loadTibber() {
   if (!useTibber()) return;
-  const q = '{ viewer { websocketSubscriptionUrl homes { id features { realTimeConsumptionEnabled } currentSubscription { priceInfo { today { total startsAt } tomorrow { total startsAt } } } hourly: consumption(resolution: HOURLY, last: 48) { nodes { from consumption cost } } daily: consumption(resolution: DAILY, last: 7) { nodes { from consumption cost } } } } }';
+  const q = '{ viewer { websocketSubscriptionUrl homes { id appNickname address { address1 postalCode city } features { realTimeConsumptionEnabled } currentSubscription { priceInfo { today { total startsAt } tomorrow { total startsAt } } } hourly: consumption(resolution: HOURLY, last: 48) { nodes { from consumption cost } } daily: consumption(resolution: DAILY, last: 7) { nodes { from consumption cost } } } } }';
   try {
     const r = await fetch('https://api.tibber.com/v1-beta/gql', { method: 'POST', headers: { Authorization: 'Bearer ' + cfg.tibber, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
     if (r.status === 401 || r.status === 403) throw new Error('auth');
     const j = await r.json();
     if (j.errors && j.errors.length) throw new Error(/token|auth/i.test(j.errors[0].message) ? 'auth' : 'api');
-    const home = (j.data.viewer.homes || []).find((h) => h.currentSubscription && h.currentSubscription.priceInfo);
+    // Ett Tibber-konto kan ha flera hem. Välj det som är valt i inställningarna, annars det första med elavtal.
+    const homes = (j.data.viewer.homes || []).filter((h) => h.currentSubscription && h.currentSubscription.priceInfo);
+    S.tibberHomes = homes.map((h) => ({ id: h.id, label: tibberHomeLabel(h) }));
+    if (JSON.stringify(S.tibberHomes) !== JSON.stringify(store.get('tibberHomes', []))) store.set('tibberHomes', S.tibberHomes);
+    const home = homes.find((h) => h.id === cfg.tibberHome) || homes[0];
     if (!home) throw new Error('nohome');
+    S.tibberHomeChosen = homes.length < 2 || homes.some((h) => h.id === cfg.tibberHome);
+    if (store.get('pulseHome', null) !== home.id) { store.set('pulseHome', home.id); store.set('pulseDays', {}); } // byte av hem: börja om Pulse-historiken
     const pi = home.currentSubscription.priceInfo;
     S.prices = { today: pi.today || [], tomorrow: pi.tomorrow || [] };
     const clean = (c) => ((c && c.nodes) || []).filter((n) => n.consumption != null).map((n) => ({ from: new Date(n.from), kwh: n.consumption, cost: n.cost || 0 }));
@@ -1293,7 +1333,9 @@ function renderEnergy() {
   // största förbrukare enligt Homey
   const users = topUsers(8);
   const L = S.live;
+  const multi = S.tibberHomes && S.tibberHomes.length > 1 && !S.tibberHomeChosen;
   $('#ebody').innerHTML = `
+    ${multi ? `<button type="button" class="warn" style="width:100%;text-align:left;color:inherit;font:inherit" data-act="settings"><div>Tibber-kontot har ${S.tibberHomes.length} hem. Visar ${esc(S.tibberHomes[0].label)}. Tryck här och välj rätt hem i inställningarna.</div></button>` : ''}
     ${L.state !== 'off' ? `<div class="live" id="elive">${liveHtml()}</div>` : ''}
     <div class="egrid">
       <div class="esec">
@@ -1485,9 +1527,9 @@ function renderControl0() {
     <div class="phead">
       <button type="button" class="obtn" data-act="roomclose" aria-label="Tillbaka till alla rum">${ICON.back}</button>
       <div class="t">${esc(open.zone.name)}</div>
-      ${(() => { const vr = vacRoomFor(open.zone.name); return vr ? `<button type="button" class="tbtn" data-act="vacroom" data-id="${esc(vr.v.id)}" data-room="${esc(vr.id)}">Dammsug</button>` : ''; })()}
       ${open.devs.some(isLight) ? `<button type="button" class="tbtn" data-act="roomoff" data-zone="${esc(open.zone.id)}">Släck rummet</button>` : ''}
     </div>
+    ${vacRowHtml(vacRoomFor(open.zone.name), open.zone.id)}
     ${open.devs.length ? open.devs.map(devRow).join('') : '<p class="empty">Inga andra enheter i rummet än.</p>'}
   </div>`;
 }
@@ -1598,6 +1640,7 @@ const ALARMS = { alarm_water: 'Vattenläcka', alarm_smoke: 'Rök', alarm_fire: '
 function statusIssues() {
   const out = [], zn = (d) => (S.zones[d.zone] || {}).name || '';
   if (useHomey() && S.err.homey) out.push({ lvl: 'err', t: 'Ingen kontakt med Homey', s: (S.err.homey === 'auth' ? 'Homey godkänner inte API-nyckeln.' : 'Är plattan på hemma-wifi?') + (S.updated.homey ? ' Senast kontakt ' + hhmm(S.updated.homey) + '.' : '') });
+  if (useTibber() && S.tibberHomes && S.tibberHomes.length > 1 && !S.tibberHomeChosen) out.push({ lvl: 'warn', t: 'Välj Tibber-hem', s: 'Kontot har ' + S.tibberHomes.length + ' hem. Välj rätt i inställningarna, annars visas ' + S.tibberHomes[0].label + '.' });
   if (useTibber() && S.err.tibber) out.push({ lvl: 'warn', t: 'Ingen kontakt med Tibber', s: S.updated.tibber ? 'Visar priser från ' + hhmm(S.updated.tibber) + '.' : 'Försöker igen om en stund.' });
   if (S.err.weather) out.push({ lvl: 'warn', t: 'Ingen kontakt med SMHI', s: 'Vädret uppdateras inte just nu.' });
   if (S.live.state !== 'off' && !liveFresh() && Date.now() - PAGE_START > 3 * 60000) out.push({ lvl: 'warn', t: 'Pulse skickar ingen data', s: S.live.at ? 'Senaste värdet kom ' + hhmm(S.live.at) + '.' : 'Ingen data sedan sidan laddades.' });
@@ -1692,12 +1735,15 @@ function refreshAux() {
 function renderRoomsView() {
   const el = $('#v-rooms'), rooms = zoneList();
   if (!rooms.length) { el.innerHTML = '<p class="empty">Inga rum från Homey än.</p>'; return; }
-  el.innerHTML = `<div class="rgrid">${rooms.map((r) => {
+  const vac = Object.values(S.devices).find((d) => isVacuum(d) && cap(d, 'clean_full'));
+  const whole = vac ? `<div class="panel"><div class="phead"><div style="flex:1;min-width:0"><div class="t">Hela hemmet</div><div class="sub" style="font-size:13px">${esc(vac.name)}</div></div></div>
+    <div class="vrow"><button type="button" class="tbtn" data-act="vacall" data-id="${esc(vac.id)}">${ICON.vac}Dammsug allt</button>${hasMop() ? `<button type="button" class="tbtn" data-act="vacall" data-mop="1" data-id="${esc(vac.id)}">${ICON.vac}Dammsug + moppa allt</button>` : ''}</div></div>` : '';
+  el.innerHTML = `<div class="rgrid">${whole}${rooms.map((r) => {
     const vr = vacRoomFor(r.zone.name), cl = roomClimate(r.devs);
     return `<div class="panel">
       <div class="phead"><div style="flex:1;min-width:0"><div class="t">${esc(r.zone.name)}</div>${climateHtml(cl)}</div>
-        ${vr ? `<button type="button" class="ibtn" data-act="vacroom" data-id="${esc(vr.v.id)}" data-room="${esc(vr.id)}" data-zone="${esc(r.zone.id)}" aria-label="Dammsug ${esc(r.zone.name)}">${ICON.vac}</button>` : ''}
         ${r.devs.some(isLight) ? `<button type="button" class="tbtn" data-act="roomoff" data-zone="${esc(r.zone.id)}">Släck</button>` : ''}</div>
+      ${vacRowHtml(vr, r.zone.id)}
       ${r.devs.length ? r.devs.map(devRow).join('') : '<p class="empty">Robotdammsugaren känner till rummet, men det har inga andra enheter.</p>'}
     </div>`;
   }).join('')}</div>`;
@@ -1926,7 +1972,8 @@ document.addEventListener('click', (ev) => {
     case 'vacdock': if (d) { setCap(d.id, 'cancel_and_dock', true); toast(d.name + ' åker hem'); } break;
     case 'vaclocate': if (d) { setCap(d.id, 'locate', true); toast(d.name + ' piper så du hittar den'); } break;
     case 'vacrooms': if (d) { setCap(d.id, 'button.refresh_rooms', true); toast('Hämtar rum från roboten…'); refreshSoon(5000); } break;
-    case 'vacroom': if (d) { setCap(d.id, 'clean_room_pick', b.dataset.room); toast(d.name + ' dammsuger ' + (S.zones[b.dataset.zone || S.room] || {}).name); } break;
+    case 'vacroom': if (d) vacStart(d, b.dataset.room, b.dataset.zone || S.room, b.dataset.mop === '1'); break;
+    case 'vacall': if (d) vacStart(d, null, null, b.dataset.mop === '1'); break;
     case 'energy': setView('energy'); break;
     case 'view': setView(b.dataset.v); break;
     case 'msgclose': dismissMsg(b.dataset.id); break;
@@ -1940,6 +1987,11 @@ document.addEventListener('click', (ev) => {
 // ---------- inställningar ----------
 function openSettings() {
   const f = $('#sform');
+  // rullista med kontots Tibber-hem, bara om det finns fler än ett
+  const homes = S.tibberHomes || store.get('tibberHomes', []);
+  const sel = f.elements.tibberHome;
+  sel.innerHTML = '<option value="">Första hemmet med elavtal</option>' + homes.map((h) => `<option value="${esc(h.id)}">${esc(h.label)}</option>`).join('');
+  $('#thomeRow').hidden = homes.length < 2;
   Object.keys(DEFAULTS).forEach((k) => { if (f.elements[k]) f.elements[k].value = store.get('cfg', {})[k] || ''; });
   f.elements.appliances.value = cfg.appliances; // visa det som faktiskt används, så det går att redigera direkt
   $('#settings').showModal();
