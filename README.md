@@ -68,7 +68,7 @@ Ta också reda på Homeys IP-adress (finns i Homey-appen under Inställningar, e
 
 Förbrukningen kräver att Tibber får mätvärden, t.ex. via Tibber Pulse. Annars står det "Ingen förbrukningsdata än".
 
-**Tibber Pulse:** har du en Pulse visas "Just nu 2,4 kW" med en kurva över den senaste halvtimmen. Tappar Pulsen kontakten står det "Pulse har ingen kontakt · senast 14:32" och sidan använder Tibbers timdata i stället (som ofta kommer med några timmars fördröjning). Sidan försöker koppla upp sig igen av sig själv.
+**Tibber Pulse:** har du en Pulse visas "Just nu 2,4 kW" med en kurva över den senaste halvtimmen. Tappar Pulsen kontakten står det "Pulse har ingen kontakt · senast 14:32" och sidan använder Tibbers timdata i stället (som ofta kommer med några timmars fördröjning). Sidan försöker koppla upp sig igen av sig själv, även när anslutningen ser öppen ut men har varit tyst i tre minuter.
 
 ## 4. Skapa Flows för stämningarna
 
@@ -151,13 +151,13 @@ Har du en robotdammsugare i Homey (t.ex. Roborock via appen **Roborock Cloud**) 
 
 **"Homey godkände inte API-nyckeln"** – Kontrollera att nyckeln är rätt kopierad och har behörigheterna i steg 2. Skapa annars en ny.
 
-**Stämningsknapparna är gråa** – Det finns inget Flow med exakt det namnet, eller så är Flowet avstängt.
+**Stämningsknapparna är gråa** – Det finns inget Flow med exakt det namnet, eller så är Flowet avstängt. Ett tillfälligt avbrott gör dem inte gråa; då behålls de senast hämtade Flows.
 
 **Vädret saknas** – SMHI svarar inte just nu. Sidan försöker igen var 30:e minut.
 
 ## Bra att veta
 
-- Enheterna uppdateras var 15:e sekund när någon använder plattan och en gång i minuten i vila och nattläge (inte alls när sidan inte syns), och direkt efter att du tryckt på något. Elpriset var 15:e minut och vädret var 30:e minut. Väder- och elkortet visar när de senast uppdaterades; texten blir orange om det dröjt för länge. Tappar sidan kontakten med Homey syns det uppe till höger.
-- Sidan håller skärmen vaken medan den är öppen och laddar om sig själv kl 03 varje natt.
+- Enheterna uppdateras var 15:e sekund när någon använder plattan och en gång i minuten i vila och nattläge (inte alls när sidan inte syns), och direkt efter att du tryckt på något. Elpriserna hämtas var 15:e minut, men priset "just nu" byts vid varje timskifte även om Tibber inte svarar. Vädret hämtas var 30:e minut. Väder- och elkortet visar när de senast uppdaterades; texten blir orange om det dröjt för länge. Tappar sidan kontakten med Homey syns det uppe till höger.
+- Sidan håller skärmen vaken medan den är öppen och laddar om sig själv efter kl 03 varje natt. Går sidan inte att nå just då, eller om någon använder plattan, försöker den igen varje minut.
 - På en väggplatta: använd en kioskwebbläsare (t.ex. Fully Kiosk Browser på Android) eller Guidad åtkomst på iPad.
 - Väderdata: SMHI, licens CC BY 4.0.
