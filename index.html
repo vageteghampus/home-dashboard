@@ -142,6 +142,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 #idle.night svg{opacity:.45}
 #idle.night .ihint{display:none}
 #idle.night .warn{opacity:.6}
+/* akuta larm: samma styrka dag och natt */
+#idle .ialarms{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
+#idle .ialarm{background:#C62828;color:#fff;border-radius:20px;padding:18px 32px;max-width:min(90vw,820px)}
+#idle .ialarm b{display:block;font-size:min(11vw,56px);line-height:1.1}
+#idle .ialarm span{display:block;font-size:22px;margin-top:6px;overflow-wrap:anywhere}
+#idle .imore{font-size:20px;color:#fff}
+#idle.alarm .iclock{font-size:min(18vw,96px)}
+#idle .ilost{font-size:16px;color:var(--dear)}
+#idle.night .ilost{opacity:.6}
 .vwarn{background:#3a1f16;border:1px solid #6b3522;color:#F7B49A;border-radius:12px;padding:10px 12px;font-size:14px}
 .live{display:flex;align-items:center;gap:14px;background:var(--inset);border-radius:14px;padding:12px 14px;min-height:64px}
 .live .kw{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -635,7 +644,7 @@ async function loadHomey() {
       sampleClimate(); trackAvailability();
       await loadMessages();
     } catch (e) { S.err.homey = e.message === 'auth' ? 'auth' : 'net'; }
-    renderControl();
+    renderControl(); renderIdle();
   })();
   try { await homeyBusy; } finally { homeyBusy = null; scheduleHomey(); }
 }
@@ -1050,10 +1059,32 @@ function nightNow() {
   const d = new Date(), t = d.getHours() * 60 + d.getMinutes();
   return from <= to ? t >= from && t < to : t >= from || t < to;
 }
+// Akuta larm (vatten, rök, brand, kolmonoxid, hög värme) ska synas även i vila. Har sensorn slutat svara
+// efter att den larmade visas larmet ändå. Övriga larm stannar under Status.
+const URGENT = ['alarm_fire', 'alarm_smoke', 'alarm_co', 'alarm_heat', 'alarm_water'];
+function urgentAlarms() {
+  const devs = Object.values(S.devices);
+  return URGENT.flatMap((a) => devs.filter((d) => val(d, a) === true).map((d) => ({
+    t: ALARMS[a], s: [(S.zones[d.zone] || {}).name, d.name, d.available === false ? 'sensorn svarar inte längre' : ''].filter(Boolean).join(' · ')
+  })));
+}
+function alarmHtml(list) {
+  if (!list.length) return '';
+  const max = 3;
+  return `<div class="ialarms">${list.slice(0, max).map((x) => `<div class="ialarm"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div>`).join('')}${list.length > max ? `<div class="imore">och ${list.length - max} larm till</div>` : ''}</div>`;
+}
+// Utan kontakt med Homey kan plattan inte visa nya larm. Korta avbrott visas inte.
+const LOST_AFTER = 3 * 60000;
+function lostHtml() {
+  const since = S.updated.homey ? S.updated.homey.getTime() : PAGE_START;
+  if (!useHomey() || !S.err.homey || Date.now() - since < LOST_AFTER) return '';
+  return `<div class="ilost">Ingen kontakt med Homey sedan ${hhmm(new Date(since))} · nya larm kan inte visas</div>`;
+}
 function renderIdle() {
   const el = $('#idle'); if (!el || el.hidden) return;
   const d = new Date(), w = S.weather, p = prices();
   el.classList.toggle('night', nightNow());
+  const alarms = urgentAlarms(); el.classList.toggle('alarm', alarms.length > 0);
   let price = '';
   if (p && p.current) {
     const now = Math.round(p.current.total * 100), t = p.today || [];
@@ -1062,9 +1093,10 @@ function renderIdle() {
   }
   const v = vacuums()[0];
   const vac = v && val(v, 'is_cleaning') ? `<div>${esc(v.name)} städar</div>` : '';
-  el.innerHTML = `<div class="iclock">${hhmm(d)}</div>
+  el.innerHTML = `${alarmHtml(alarms)}<div class="iclock">${hhmm(d)}</div>
     <div class="idate">${d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
     <div class="irow">${w ? `<div>${wIcon(w.sym, 40)}<span>${num(Math.round(w.temp), 0)}°</span></div>` : ''}${price}${vac}</div>
+    ${lostHtml()}
     ${warnHtml(S.warnings, 1)}
     ${visibleMsgs().length ? `<div class="imsgs">${visibleMsgs().map((m) => `<div>${esc(m.text)}</div>`).join('')}</div>` : ''}
     <div class="ihint">Tryck var som helst för att visa dashboarden</div>`;

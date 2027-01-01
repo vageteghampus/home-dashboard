@@ -109,7 +109,7 @@ Väderkortet visar vädret nu, soluppgång och solnedgång och en prognos för d
 
 ## Vila- och nattläge
 
-När ingen har rört skärmen på några minuter byter sidan till en lugn vy med stor klocka, datum, väder, elpris och eventuell vädervarning. Under nattlägets tider dimmas vyn ner kraftigt så att den inte lyser upp rummet. Ett tryck var som helst visar dashboarden igen (trycket når inte knappar under). Tiderna ställer du in under kugghjulet: "Vila efter" (0 stänger av) och "Nattläge", t.ex. `23–06`. Själva skärmljusstyrkan styrs av plattan, t.ex. i Fully Kiosk.
+När ingen har rört skärmen på några minuter byter sidan till en lugn vy med stor klocka, datum, väder, elpris och eventuell vädervarning. Under nattlägets tider dimmas vyn ner kraftigt så att den inte lyser upp rummet. Larmar en sensor i Homey för brand, rök, kolmonoxid, hög värme eller vattenläcka visas larmet stort och rött, utan nattdimning. Det kan dröja någon minut innan det syns, så se det som ett komplement till sensorns eget ljud och Homeys notiser. Har plattan saknat kontakt med Homey i över tre minuter står det också, eftersom nya larm då inte kan visas. Låga batterier och andra mindre problem visas bara under Status. Ett tryck var som helst visar dashboarden igen (trycket når inte knappar under). Tiderna ställer du in under kugghjulet: "Vila efter" (0 stänger av) och "Nattläge", t.ex. `23–06`. Själva skärmljusstyrkan styrs av plattan, t.ex. i Fully Kiosk.
 
 ## Energi
 
