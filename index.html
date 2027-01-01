@@ -587,7 +587,7 @@ function demoPrices() {
   const m = [31,29,27,26,27,31,44,66,79,74,60,52,47,45,49,58,74,90,84,66,52,42,36,33];
   const mk = (arr, off) => arr.map((v, h) => { const d = new Date(); d.setDate(d.getDate() + off); d.setHours(h, 0, 0, 0); return { total: v / 100, startsAt: d.toISOString() }; });
   const today = mk(t, 0);
-  S.prices = { today, tomorrow: mk(m, 1), current: today[new Date().getHours()] };
+  S.prices = { today, tomorrow: mk(m, 1) };
   const mid = new Date(); mid.setHours(0, 0, 0, 0);
   const prof = [0.6,0.5,0.5,0.5,0.6,0.8,1.6,2.4,1.9,1.2,1.0,1.1,1.3,1.0,0.9,1.1,1.9,2.8,2.6,2.1,1.7,1.4,1.0,0.8];
   const priceAt = (h, off) => (off === 0 ? t : m)[h] / 100;
@@ -651,12 +651,18 @@ function scheduleHomey(ms) {
   homeyTimer = setTimeout(() => loadHomey().then(updateMode), d);
 }
 const refreshSoon = (ms = 1500) => scheduleHomey(ms); // hämta läget strax efter ett kommando
+const FLOWS_EVERY = 5 * 60000, FLOWS_RETRY = 30000;
 async function loadFlows() {
   if (!useHomey()) return;
-  const out = [];
-  try { Object.values(await homey('/api/manager/flow/flow') || {}).forEach((f) => out.push({ id: f.id, name: f.name, kind: 'flow', enabled: f.enabled })); } catch (e) {}
-  try { Object.values(await homey('/api/manager/flow/advancedflow') || {}).forEach((f) => out.push({ id: f.id, name: f.name, kind: 'advancedflow', enabled: f.enabled })); } catch (e) {}
-  S.flows = out; renderControl();
+  let failed = false;
+  const get = async (kind) => {
+    try { return Object.values(await homey('/api/manager/flow/' + kind) || {}).map((f) => ({ id: f.id, name: f.name, kind, enabled: f.enabled })); }
+    catch (e) { failed = true; return S.flows.filter((f) => f.kind === kind); } // behåll de senast kända
+  };
+  const flows = await get('flow'), advanced = await get('advancedflow');
+  S.flows = [...flows, ...advanced];
+  setTimeout(loadFlows, failed ? FLOWS_RETRY : FLOWS_EVERY);
+  renderControl();
 }
 const cap = (d, c) => d && d.capabilitiesObj && d.capabilitiesObj[c];
 const val = (d, c) => { const x = cap(d, c); return x ? x.value : undefined; };
@@ -712,9 +718,20 @@ function stamp(key, everyMin, label) {
 }
 
 // ---------- Tibber ----------
+// Priserna som de ser ut just nu. Räknas fram ur de hämtade listorna vid varje visning, så att
+// timskifte och midnatt slår igenom direkt och inte först när Tibber har svarat igen.
+function prices() {
+  if (!S.prices) return null;
+  const all = [...S.prices.today, ...S.prices.tomorrow], at = (i) => new Date(all[i].startsAt).getTime();
+  const slotMs = all.length > 1 ? at(1) - at(0) : 3600000;
+  const now = Date.now(), d = new Date(), today = d.toDateString();
+  d.setDate(d.getDate() + 1); const tomorrow = d.toDateString();
+  const on = (day) => all.filter((x) => new Date(x.startsAt).toDateString() === day);
+  return { today: on(today), tomorrow: on(tomorrow), current: all.find((x, i) => at(i) <= now && now < at(i) + slotMs) || null };
+}
 async function loadTibber() {
   if (!useTibber()) return;
-  const q = '{ viewer { websocketSubscriptionUrl homes { id features { realTimeConsumptionEnabled } currentSubscription { priceInfo { current { total startsAt } today { total startsAt } tomorrow { total startsAt } } } hourly: consumption(resolution: HOURLY, last: 48) { nodes { from consumption cost } } daily: consumption(resolution: DAILY, last: 7) { nodes { from consumption cost } } } } }';
+  const q = '{ viewer { websocketSubscriptionUrl homes { id features { realTimeConsumptionEnabled } currentSubscription { priceInfo { today { total startsAt } tomorrow { total startsAt } } } hourly: consumption(resolution: HOURLY, last: 48) { nodes { from consumption cost } } daily: consumption(resolution: DAILY, last: 7) { nodes { from consumption cost } } } } }';
   try {
     const r = await fetch('https://api.tibber.com/v1-beta/gql', { method: 'POST', headers: { Authorization: 'Bearer ' + cfg.tibber, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
     if (r.status === 401 || r.status === 403) throw new Error('auth');
@@ -723,7 +740,7 @@ async function loadTibber() {
     const home = (j.data.viewer.homes || []).find((h) => h.currentSubscription && h.currentSubscription.priceInfo);
     if (!home) throw new Error('nohome');
     const pi = home.currentSubscription.priceInfo;
-    S.prices = { today: pi.today || [], tomorrow: pi.tomorrow || [], current: pi.current };
+    S.prices = { today: pi.today || [], tomorrow: pi.tomorrow || [] };
     const clean = (c) => ((c && c.nodes) || []).filter((n) => n.consumption != null).map((n) => ({ from: new Date(n.from), kwh: n.consumption, cost: n.cost || 0 }));
     S.hourly = clean(home.hourly); S.daily = clean(home.daily);
     S.err.tibber = null; S.updated.tibber = new Date();
@@ -735,31 +752,41 @@ async function loadTibber() {
 }
 
 // Tibber Pulse i realtid. Pulsen tappar ofta kontakten, så allt här ska tåla att data saknas.
+const LIVE_SILENT = 3 * 60000; // så länge får Pulse vara tyst innan sidan kopplar om
 function startLive() {
   if (!/^[0-9a-f-]{20,}$/i.test(S.homeId || '')) return;
-  let ws = null, backoff = 20000;
+  let ws = null, backoff = 20000, heardAt = 0;
   S.live.state = 'waiting';
   const retry = () => { S.live.state = S.live.power != null ? S.live.state : 'waiting'; setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 5 * 60000); };
+  // Släpp anslutningen utan att vänta på onclose, som kan dröja länge när nätet har försvunnit
+  const drop = () => {
+    const old = ws; ws = null;
+    old.onopen = old.onmessage = old.onclose = null;
+    try { old.close(); } catch (e) {}
+    retry();
+  };
   const connect = () => {
-    try { ws = new WebSocket(S.wsUrl, 'graphql-transport-ws'); } catch (e) { retry(); return; }
+    heardAt = Date.now();
+    try { ws = new WebSocket(S.wsUrl, 'graphql-transport-ws'); } catch (e) { ws = null; retry(); return; }
     ws.onopen = () => ws.send(JSON.stringify({ type: 'connection_init', payload: { token: cfg.tibber } }));
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.type === 'connection_ack') {
         ws.send(JSON.stringify({ id: '1', type: 'subscribe', payload: { query: `subscription { liveMeasurement(homeId: "${S.homeId}") { timestamp power accumulatedConsumption accumulatedCost } }` } }));
       } else if (m.type === 'next' && m.payload && m.payload.data && m.payload.data.liveMeasurement) {
-        const lm = m.payload.data.liveMeasurement; backoff = 20000;
+        const lm = m.payload.data.liveMeasurement; backoff = 20000; heardAt = Date.now();
         const L = S.live; L.state = 'ok'; L.power = lm.power; L.at = new Date(); L.acc = lm.accumulatedConsumption; L.accCost = lm.accumulatedCost;
         savePulseDay(L.at, L.acc, L.accCost);
         const last = L.hist[L.hist.length - 1];
         if (!last || Date.now() - last.t > 15000) { L.hist.push({ t: Date.now(), p: lm.power }); L.hist = L.hist.filter((x) => Date.now() - x.t < 30 * 60000); }
         renderLive();
       } else if (m.type === 'ping') { ws.send(JSON.stringify({ type: 'pong' })); }
-      else if (m.type === 'error' || m.type === 'complete') { try { ws.close(); } catch (e) {} }
+      else if (m.type === 'error' || m.type === 'complete') drop();
     };
-    ws.onclose = retry;
+    ws.onclose = drop;
   };
   connect();
+  setInterval(() => { if (ws && Date.now() - heardAt > LIVE_SILENT) drop(); }, 30000);
 }
 const dayKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 let pulseDaysSavedAt = 0;
@@ -1025,7 +1052,7 @@ function nightNow() {
 }
 function renderIdle() {
   const el = $('#idle'); if (!el || el.hidden) return;
-  const d = new Date(), w = S.weather, p = S.prices;
+  const d = new Date(), w = S.weather, p = prices();
   el.classList.toggle('night', nightNow());
   let price = '';
   if (p && p.current) {
@@ -1083,7 +1110,7 @@ function applianceList() {
 const minOfDay = (t) => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
 const inWindow = (t, from, to) => { const m = minOfDay(t); return from <= to ? m >= from && m < to : m >= from || m < to; };
 function bestWindows() {
-  const p = S.prices; if (!p) return null;
+  const p = prices(); if (!p) return null;
   const slots = [...(p.today || []), ...(p.tomorrow || [])].map((x) => ({ t: new Date(x.startsAt).getTime(), v: x.total * 100 })).sort((a, b) => a.t - b.t);
   if (slots.length < 2) return null;
   const slotMs = slots[1].t - slots[0].t, now = Date.now();
@@ -1167,7 +1194,7 @@ function todayLineHtml() {
 function renderPower() { renderPower0(); refreshAux(); }
 function renderPower0() {
   renderBest();
-  const el = $('#power'), p = S.prices;
+  const el = $('#power'), p = prices();
   const head = `<div class="card-head"><h2>Elpris</h2>${useTibber() ? stamp('tibber', 15, 'Tibber') : '<span class="src">Tibber · exempeldata</span>'}</div>`;
   if (S.err.tibber) {
     const msg = { auth: 'Tibber godkände inte din token. Kontrollera den under Inställningar.', nohome: 'Hittade inget hem med aktivt elavtal på ditt Tibber-konto.', net: 'Kunde inte nå Tibber just nu. Försöker igen om en stund.' }[S.err.tibber];
@@ -1186,7 +1213,7 @@ function renderPower0() {
     : `<div class="sub" style="color:var(--dear);margin-top:6px">Dyrare än dagens snitt (${avgT} öre)</div>`;
   let chart;
   if (!arr.length) {
-    chart = `<p class="empty" style="height:140px;display:flex;align-items:center">Morgondagens priser brukar komma runt kl 13.</p>`;
+    chart = `<p class="empty" style="height:140px;display:flex;align-items:center">${isToday ? 'Dagens priser har inte hämtats än.' : 'Morgondagens priser brukar komma runt kl 13.'}</p>`;
   } else {
     const vals = arr.map(ore), avg = vals.reduce((a, b) => a + b, 0) / vals.length, max = Math.max(...vals, 1);
     const now = Date.now();
@@ -1225,7 +1252,7 @@ function priceClassFor(date, prices, avg) {
 }
 function renderEnergy() {
   const mid = new Date(); mid.setHours(0, 0, 0, 0);
-  const today = (S.prices && S.prices.today) || [];
+  const today = (prices() || {}).today || [];
   const avg = today.length ? today.reduce((a, x) => a + x.total * 100, 0) / today.length : 0;
   // per timme idag
   const slots = Array.from({ length: 24 }, (_, h) => { const from = new Date(mid); from.setHours(h); return { from, n: S.hourly.find((x) => x.from.getTime() === from.getTime()) }; });
@@ -1509,7 +1536,7 @@ const PAGE_START = Date.now();
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 function priceNow() {
-  const p = S.prices; if (!p || !p.current) return null;
+  const p = prices(); if (!p || !p.current) return null;
   const t = (p.today || []).map((x) => x.total * 100);
   const ore = Math.round(p.current.total * 100), avg = t.length ? t.reduce((a, b) => a + b, 0) / t.length : ore;
   return { ore, avg, cls: ore < avg * 0.85 ? 'cheap' : ore > avg * 1.2 ? 'dear' : 'normal' };
@@ -1945,6 +1972,21 @@ function useMyLocation() {
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 }
 
+// ---------- nattlig omladdning ----------
+// Ladda om sidan efter kl 03 varje natt så att den håller sig pigg på väggen. Först kontrolleras att
+// sidan går att hämta, annars kan plattan fastna på webbläsarens felsida. Går det inte, eller om
+// någon använder plattan, görs ett nytt försök nästa minut.
+async function nightlyReload() {
+  const due = new Date(); due.setHours(3, 0, 0, 0);
+  if (Date.now() < due.getTime() || PAGE_START >= due.getTime()) return;
+  if (Date.now() - lastTouch < 5 * 60000 || document.querySelector('dialog[open]')) return;
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(location.href, { cache: 'no-store', signal: ctl.signal });
+    if (r.ok && (await r.text()).includes('id="idle"')) location.reload();
+  } catch (e) {} finally { clearTimeout(to); }
+}
+
 // ---------- start ----------
 function updateMode() {
   const demoParts = [];
@@ -1972,12 +2014,10 @@ function start() {
   if (useTibber()) { loadTibber(); setInterval(loadTibber, 15 * 60 * 1000); }
   if (useHomey()) {
     loadHomey().then(loadFlows);
-    // loadHomey schemalägger själv nästa hämtning (se POLL_ACTIVE och POLL_IDLE)
-    setInterval(loadFlows, 5 * 60 * 1000);
+    // båda schemalägger själva nästa hämtning (se POLL_ACTIVE, POLL_IDLE och FLOWS_EVERY)
   }
   setInterval(() => { renderPower(); renderWeather(); updateMode(); }, 60 * 1000); // flytta "nu"-markeringen och tidsstämplar
-  // Ladda om sidan varje natt kl 03 så att den håller sig pigg på väggen
-  setInterval(() => { const d = new Date(); if (d.getHours() === 3 && d.getMinutes() === 0) location.reload(); }, 60 * 1000);
+  setInterval(nightlyReload, 60 * 1000);
   keepAwake();
 }
 start();
